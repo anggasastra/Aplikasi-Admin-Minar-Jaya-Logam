@@ -60,7 +60,12 @@ jobs:
           npm run dist 2>&1 | Tee-Object -FilePath build-log.txt
           $code = $LASTEXITCODE
           if ($code -ne 0) {
-            Get-Content build-log.txt -Tail 40 | ForEach-Object { "::error::$_" }
+            $raw = Get-Content build-log.txt -Raw
+            $clean = [regex]::Replace($raw, "\x1b\[[0-9;]*[A-Za-z]", "")
+            $lines = $clean -split "[\r\n]+"
+            $hits = @($lines | Where-Object { $_ -match '(?i)(error|failed|failure|ERR!|cannot|unable|denied|timeout|exit code)' } | Select-Object -Last 12)
+            if ($hits.Count -eq 0) { $hits = @($lines | Select-Object -Last 12) }
+            foreach ($line in $hits) { "::error::$($line.Trim())" }
             exit $code
           }
 
