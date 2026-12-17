@@ -17,9 +17,6 @@ jobs:
     name: Build EXE (Windows x64)
     runs-on: windows-latest
     timeout-minutes: 20
-    env:
-      ELECTRON_CACHE: ${{ runner.temp }}/electron-cache
-      ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder-cache
 
     steps:
       - name: Checkout repository
@@ -37,6 +34,12 @@ jobs:
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Set Electron cache paths
+        shell: pwsh
+        run: |
+          "ELECTRON_CACHE=$env:RUNNER_TEMP\electron-cache" >> $env:GITHUB_ENV
+          "ELECTRON_BUILDER_CACHE=$env:RUNNER_TEMP\electron-builder-cache" >> $env:GITHUB_ENV
 
       - name: Cache Electron binaries
         uses: actions/cache@v4
