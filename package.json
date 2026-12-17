@@ -1,0 +1,26 @@
+{
+  "name": "aplikasi-admin-minar-jaya-logam",
+  "version": "1.0.0",
+  "description": "Aplikasi Admin & Estimator Minar Jaya Logam",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.minarjayalogam.admin",
+    "productName": "Minar Jaya Logam Admin",
+    "files": ["main.js", "index.html"],
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

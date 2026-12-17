@@ -1,0 +1,42 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build EXE
+        run: npm run dist
+
+      - name: Upload EXE sebagai Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Minar-Jaya-Logam-Admin-EXE
+          path: dist/*.exe
+
+      - name: Upload EXE ke Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-latest
+          name: "Minar Jaya Logam Admin (Windows EXE)"
+          files: dist/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

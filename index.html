@@ -1,0 +1,2808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minar Jaya Logam — Aplikasi Admin</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- SheetJS for Excel (.xlsx) Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Cloud Database SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @page {
+      size: A4 portrait;
+      margin: 14mm;
+    }
+    @media print {
+      html, body {
+        background: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      body * { visibility: hidden; }
+      #quoteModal {
+        position: static !important;
+        background: white !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      #printQuoteArea, #printQuoteArea * { visibility: visible; }
+      #printQuoteArea {
+        position: static !important;
+        width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: white !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 11pt !important;
+        line-height: 1.45 !important;
+      }
+      #printQuoteArea table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto !important;
+      }
+      #printQuoteArea thead { display: table-header-group !important; }
+      #printQuoteArea tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      #printQuoteArea .print-avoid-break {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-[100] flex flex-col items-stretch sm:items-end gap-2 pointer-events-none"></div>
+
+  <!-- HEADER & NAVIGASI UTAMA -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
+    <div class="w-full max-w-[1920px] mx-auto px-3 sm:px-5 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-2.5">
+        <!-- Brand & Edit Logo -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" id="headerBrandLogoBtn" onclick="openMarketplaceSettingsModal()" title="Klik untuk ganti Logo & Nama Bengkel" class="relative group w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-lg sm:text-xl shadow-md shrink-0 overflow-hidden border border-amber-400/50">
+            <img id="headerBrandLogoImg" src="" alt="Logo Bengkel" class="hidden w-full h-full object-cover" />
+            <i id="headerBrandDefaultIcon" class="fa-solid fa-fire-burner"></i>
+            <span class="absolute inset-0 bg-slate-950/65 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center text-[10px] font-bold transition">
+              <i class="fa-solid fa-camera"></i>
+            </span>
+          </button>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h1 id="headerBrandTitle" class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">Minar Jaya Logam</h1>
+              <span class="text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full shrink-0">Admin</span>
+            </div>
+            <p class="text-xs text-slate-400 hidden md:block truncate">Sistem RAB Otomatis, Etalase Produk &amp; Pembelajaran Material Aktual</p>
+          </div>
+        </div>
+
+        <!-- Status Sync, Mode Klien & Pengaturan -->
+        <div class="flex items-center gap-2 sm:gap-2.5 ml-auto">
+          <div id="syncStatusBadge" class="flex items-center gap-1.5 text-[10px] sm:text-xs bg-slate-800 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-full cursor-pointer hover:bg-slate-700 transition" onclick="manualSyncToCloud()" title="Klik untuk sinkronisasi ke cloud">
+            <i id="syncIcon" class="fa-solid fa-cloud-arrow-up"></i>
+            <span id="syncText">Siap Sync</span>
+          </div>
+          <div id="clientModeBanner" class="hidden lg:flex items-center gap-1.5 text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Harga Modal Disembunyikan</span>
+          </div>
+          <label class="flex items-center cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl transition select-none">
+            <input type="checkbox" id="clientModeToggle" class="sr-only peer" onchange="toggleClientMode()" />
+            <div class="relative w-9 sm:w-10 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500 shrink-0"></div>
+            <span class="ml-2 text-xs sm:text-sm font-semibold text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+              <i class="fa-solid fa-eye-slash text-amber-400"></i>
+              <span class="hidden sm:inline">Mode Klien</span>
+            </span>
+          </label>
+          <button type="button" onclick="openMarketplaceSettingsModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition shrink-0" title="Pengaturan Profil, Logo, WhatsApp & Sertifikat">
+            <i class="fa-solid fa-gear text-amber-400"></i>
+            <span class="hidden sm:inline">Pengaturan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <nav class="flex overflow-x-auto no-scrollbar gap-1 pt-1 pb-0 border-t border-slate-800/80 text-xs sm:text-sm font-medium -mx-3 px-3 sm:mx-0 sm:px-0">
+        <button onclick="switchTab('etalase')" id="tab-btn-etalase" class="tab-btn flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b-2 border-amber-500 text-amber-400 whitespace-nowrap shrink-0 transition">
+          <i class="fa-solid fa-store"></i>
+          <span>1. Etalase Produk</span>
+        </button>
+        <button onclick="switchTab('kalkulator')" id="tab-btn-kalkulator" class="tab-btn flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap shrink-0 transition">
+          <i class="fa-solid fa-calculator"></i>
+          <span>2. Kalkulator &amp; AI</span>
+        </button>
+        <button onclick="switchTab('database')" id="tab-btn-database" class="tab-btn flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap shrink-0 transition">
+          <i class="fa-solid fa-database"></i>
+          <span>3. Database Material</span>
+        </button>
+        <button onclick="switchTab('ai-logs')" id="tab-btn-ai-logs" class="tab-btn flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap shrink-0 transition">
+          <i class="fa-solid fa-brain"></i>
+          <span>4. Dataset AI &amp; Riwayat</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-5 lg:px-8 py-4 sm:py-6">
+
+    <!-- TAB 1: ETALASE PRODUK -->
+    <section id="tab-etalase" class="tab-content space-y-5">
+      <div class="bg-white p-3.5 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-3.5">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0" id="categoryFilterGroup"></div>
+          <button type="button" onclick="openCategoryManagerModal()" class="bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-dashed border-slate-300 hover:border-amber-400 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition" title="Tambah atau Kelola Kategori Produk">
+            <i class="fa-solid fa-folder-plus text-amber-600"></i>
+            <span>+ Kategori</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2.5 border-t border-slate-100 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="etalaseSearch" oninput="renderEtalase()" placeholder="Cari model kanopi, pagar, teralis..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <button onclick="openProductFormModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-5 py-2 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm shrink-0 transition">
+            <i class="fa-solid fa-plus shrink-0"></i>
+            <span>Tambah Produk</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="etalaseGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5"></div>
+    </section>
+
+    <!-- TAB 2: KALKULATOR PROYEK & AI -->
+    <section id="tab-kalkulator" class="tab-content hidden space-y-5">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <div class="min-w-0">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-robot text-amber-500 shrink-0"></i>
+            <span>Kalkulator Kebutuhan Material &amp; Estimasi Harga</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Harga material tersinkronisasi otomatis dengan Database Material dan tetap bisa diedit manual.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto shrink-0">
+          <button onclick="setCalcMode('auto')" id="btn-calc-auto" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-400 shrink-0"></i>
+            <span class="truncate">Otomatis (P×L×T)</span>
+          </button>
+          <button onclick="setCalcMode('manual')" id="btn-calc-manual" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-sliders shrink-0"></i>
+            <span class="truncate">Manual / Custom</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+        <div class="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
+          <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nama Klien / Proyek</label>
+                <input type="text" id="calcClientName" value="Bpk. Hendra - Renovasi Rumah" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Pilih Jenis / Tipe Produk</label>
+                <select id="calcProductSelect" onchange="onCalcProductChange()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+              </div>
+            </div>
+
+            <div id="autoDimensionPanel" class="pt-3 border-t border-slate-100 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Hitung Luas</label>
+                  <select id="calcAreaMode" onchange="recalculateFromDimensions()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-amber-500">
+                    <option value="flat">Datar (P × L)</option>
+                    <option value="box">Kotak/Box (6 Sisi)</option>
+                    <option value="perimeter">Keliling (2P + 2L)</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Panjang (P)</label>
+                  <input type="number" step="0.1" min="0.1" id="dimP" value="5" oninput="recalculateFromDimensions()" class="w-full px-3 py-2 bg-amber-50/50 border border-amber-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Lebar (L)</label>
+                  <input type="number" step="0.1" min="0" id="dimL" value="4" oninput="recalculateFromDimensions()" class="w-full px-3 py-2 bg-amber-50/50 border border-amber-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tinggi (T)</label>
+                  <input type="number" step="0.1" min="0" id="dimT" value="3" oninput="recalculateFromDimensions()" class="w-full px-3 py-2 bg-amber-50/50 border border-amber-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none" />
+                </div>
+                <div class="sm:col-span-3 bg-slate-900 text-white p-2.5 rounded-xl flex flex-col justify-center">
+                  <span class="text-[10px] text-slate-400 uppercase font-semibold" id="areaLabelText">Total Luas Bidang</span>
+                  <span id="calcTotalArea" class="text-lg font-extrabold text-amber-400">20.00 m²</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" id="roundIronBars" checked onchange="recalculateFromDimensions()" class="w-4 h-4 accent-amber-500 rounded" />
+                  <span class="text-xs sm:text-sm font-medium text-slate-700">Bulatkan kebutuhan besi ke atas per <strong>Batang (6m)</strong> sesuai pembelian toko</span>
+                </label>
+
+                <div id="aiStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <i class="fa-solid fa-sparkles"></i>
+                  <span>Rumus Standar Bengkel</span>
+                </div>
+              </div>
+
+              <div id="motorRecommendationBox" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3.5 flex items-start gap-3">
+                <div class="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <i class="fa-solid fa-gears"></i>
+                </div>
+                <div class="text-xs sm:text-sm text-sky-950 space-y-1">
+                  <p class="font-bold">Rekomendasi Sistem Otomasi Pagar Bermotor:</p>
+                  <p id="motorRecommendationText" class="text-sky-800"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-base">Daftar Material Utama &amp; Pendukung (Consumables)</h3>
+                  <p class="text-xs text-slate-500">Cari material berdasarkan nama/jenis item, lalu ubah <strong>Qty Aktual</strong> atau <strong>Harga Satuan</strong> jika perlu.</p>
+                </div>
+                <button onclick="addCalcMaterialRow()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>Tambah Baris Material</span>
+                </button>
+              </div>
+
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <div class="sm:col-span-4">
+                  <select id="calcQuickMatCat" onchange="renderCalcQuickSearchResults()" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+                </div>
+                <div class="sm:col-span-5 relative">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                  <input type="text" id="calcQuickMatSearch" oninput="renderCalcQuickSearchResults()" placeholder="Ketik cepat: hollow 40x60, alderon, spandek, kawat..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                </div>
+                <div class="sm:col-span-3 flex gap-1.5">
+                  <select id="calcQuickMatResult" class="flex-1 min-w-0 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900"></select>
+                  <button type="button" onclick="addSelectedQuickCalcMaterial()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-2.5 py-1.5 rounded-lg text-xs shrink-0 transition" title="Masukkan ke tabel">
+                    + Pilih
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto w-full">
+              <table class="w-full min-w-[680px] text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-2.5">Cari &amp; Pilih Material (Per Jenis Item)</th>
+                    <th class="py-3 px-2.5 text-center w-20">Prediksi</th>
+                    <th class="py-3 px-2.5 text-center w-24">Qty Aktual</th>
+                    <th class="py-3 px-2.5 w-40">Satuan</th>
+                    <th class="py-3 px-3 text-right admin-only-col w-32">Harga Satuan</th>
+                    <th class="py-3 px-3 text-right admin-only-col w-32">Subtotal Modal</th>
+                    <th class="py-3 px-2 text-center w-10"></th>
+                  </tr>
+                </thead>
+                <tbody id="calcMaterialsBody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+
+            <div class="p-4 bg-indigo-50/70 border-t border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs text-indigo-900 flex items-start gap-2">
+                <i class="fa-solid fa-brain text-indigo-600 mt-0.5 text-sm"></i>
+                <span>Sudah menyesuaikan qty material sesuai aktual? Simpan ke AI agar hitungan proyek berikutnya otomatis menyesuaikan!</span>
+              </div>
+              <button onclick="trainAIWithCurrentProject()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-2 shrink-0 transition">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>Simpan Penyesuaian ke AI</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 xl:col-span-3 space-y-5 min-w-0">
+          <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-5 lg:sticky lg:top-24">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 class="font-bold text-slate-900 text-base">Kalkulasi Biaya &amp; Harga Jual</h3>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Real-time</span>
+            </div>
+
+            <div class="admin-only-block space-y-4">
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between text-slate-600">
+                  <span>Modal Material Utama:</span>
+                  <span id="sumMainMaterial" class="font-semibold text-slate-900">Rp 0</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                  <span>Modal Pendukung &amp; Listrik:</span>
+                  <span id="sumConsumableMaterial" class="font-semibold text-slate-900">Rp 0</span>
+                </div>
+                <div class="pt-1">
+                  <label class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
+                    <span>Biaya Jasa Tukang &amp; Operasional:</span>
+                    <span class="text-[11px] text-slate-400">(Rp)</span>
+                  </label>
+                  <input type="number" step="50000" min="0" id="calcLaborCost" value="1500000" oninput="updateFinancialSummary()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-right text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Total Harga Modal (HPP)</span>
+                  <span class="text-xs text-slate-400">Modal bersih bengkel</span>
+                </div>
+                <span id="sumTotalModal" class="text-lg font-extrabold text-amber-400">Rp 0</span>
+              </div>
+
+              <div class="space-y-3 pt-2 border-t border-slate-100">
+                <div>
+                  <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>Target Margin Keuntungan (%)</span>
+                    <span id="marginNominalLabel" class="text-emerald-600">+ Rp 0</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="range" id="calcMarginSlider" min="5" max="100" value="30" oninput="syncMarginInput('slider')" class="flex-1 accent-emerald-600" />
+                    <input type="number" id="calcMarginInput" min="0" max="500" value="30" oninput="syncMarginInput('input')" class="w-16 px-2 py-1.5 border border-slate-300 rounded-lg text-sm font-bold text-center" />
+                    <span class="text-sm font-bold text-slate-500">%</span>
+                  </div>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                      <input type="checkbox" id="manualSellingPriceToggle" onchange="toggleManualSellingPrice()" class="w-4 h-4 accent-amber-500 rounded" />
+                      <span>Override Harga Jual Manual</span>
+                    </label>
+                    <span class="text-[10px] text-slate-400">Custom</span>
+                  </div>
+                  <div id="manualSellingPriceWrapper" class="hidden">
+                    <input type="number" id="calcManualSellingInput" step="10000" min="0" value="0" oninput="updateFinancialSummary()" placeholder="Masukkan total harga jual custom..." class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                    <input type="checkbox" id="togglePPN" onchange="updateFinancialSummary()" class="w-4 h-4 accent-amber-500 rounded" />
+                    <span>Tambah PPN (11%)</span>
+                  </label>
+                  <span id="ppnNominalLabel" class="text-xs font-bold text-slate-600">Rp 0</span>
+                </div>
+
+                <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 gap-2">
+                  <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                    <input type="checkbox" id="togglePPH" onchange="updateFinancialSummary()" class="w-4 h-4 accent-amber-500 rounded" />
+                    <span>PPh</span>
+                  </label>
+                  <select id="pphRateSelect" onchange="updateFinancialSummary()" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1 font-medium">
+                    <option value="0.005">0.5% (UMKM Final)</option>
+                    <option value="0.015">1.5% (PPh 22 Barang)</option>
+                    <option value="0.02">2.0% (PPh 23 Jasa)</option>
+                  </select>
+                  <span id="pphNominalLabel" class="text-xs font-bold text-slate-600">Rp 0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-100">Total Harga Penawaran</span>
+                <span id="taxStatusBadge" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-semibold">Non-Pajak</span>
+              </div>
+              <div id="sumFinalSellingPrice" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Rp 0</div>
+              <div class="flex items-center justify-between text-xs text-emerald-100 pt-1 border-t border-white/15">
+                <span>Estimasi per m²:</span>
+                <span id="sumPricePerSqm" class="font-bold">Rp 0 / m²</span>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+              <button onclick="openQuoteModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                <i class="fa-solid fa-file-invoice-dollar text-amber-400"></i>
+                <span>Preview &amp; Cetak Penawaran Klien</span>
+              </button>
+              <button onclick="saveProjectHistory()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Simpan ke Riwayat Proyek</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATABASE MATERIAL & PRODUK -->
+    <section id="tab-database" class="tab-content hidden space-y-5">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Manajemen Database Bengkel (CRUD)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Perubahan harga material otomatis memperbarui kalkulator &amp; estimasi harga jual produk etalase yang memakai mode otomatis.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportDatabaseJSON()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i>
+            <span>Export JSON</span>
+          </button>
+          <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer transition">
+            <i class="fa-solid fa-upload"></i>
+            <span>Import JSON</span>
+            <input type="file" accept=".json" onchange="importDatabaseJSON(event)" class="hidden" />
+          </label>
+          <button onclick="resetDemoDatabase()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Reset Data</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex overflow-x-auto no-scrollbar gap-2 border-b border-slate-200">
+        <button onclick="switchDbSubTab('materials')" id="db-subtab-materials" class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-amber-500 text-slate-900 whitespace-nowrap shrink-0">
+          <i class="fa-solid fa-cubes-stacked mr-1.5 text-amber-500"></i>Master Material &amp; Harga
+        </button>
+        <button onclick="switchDbSubTab('products')" id="db-subtab-products" class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap shrink-0">
+          <i class="fa-solid fa-layer-group mr-1.5"></i>Daftar Produk &amp; Resep Standar
+        </button>
+      </div>
+
+      <div id="db-panel-materials" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1 max-w-2xl">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="dbMaterialSearch" oninput="renderMaterialsTable()" placeholder="Cari ukuran besi hollow, atap, kawat las..." class="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <select id="dbMaterialCatFilter" onchange="renderMaterialsTable()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium"></select>
+          </div>
+          <button onclick="openMaterialFormModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm flex items-center justify-center gap-2 shrink-0 transition">
+            <i class="fa-solid fa-plus"></i>
+            <span>Tambah Material Baru</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto w-full">
+          <table class="w-full min-w-[680px] text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                <th class="py-3 px-4">Kode</th>
+                <th class="py-3 px-4">Nama Material</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Satuan</th>
+                <th class="py-3 px-4 text-right admin-only-col">Harga Modal</th>
+                <th class="py-3 px-4">Update Terakhir</th>
+                <th class="py-3 px-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="dbMaterialsBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="db-panel-products" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">Katalog Produk &amp; Konfigurasi Resep Material</h3>
+          <button onclick="openProductFormModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 shrink-0 transition">
+            <i class="fa-solid fa-plus"></i>
+            <span>Tambah Produk Baru</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto w-full">
+          <table class="w-full min-w-[640px] text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                <th class="py-3 px-4">Foto</th>
+                <th class="py-3 px-4">Nama &amp; Tipe Produk</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Jumlah Resep Bahan</th>
+                <th class="py-3 px-4 text-right">Est. Harga Jual/m²</th>
+                <th class="py-3 px-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="dbProductsBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DATASET AI & RIWAYAT PROYEK -->
+    <section id="tab-ai-logs" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-brain"></i>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase text-slate-400">Total Sampel Latih AI</span>
+            <p id="statAiSamples" class="text-2xl font-extrabold text-slate-900">0 Data</p>
+          </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-folder-open"></i>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase text-slate-400">Proyek Tersimpan</span>
+            <p id="statSavedProjects" class="text-2xl font-extrabold text-slate-900">0 Proyek</p>
+          </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase text-slate-400">Metode Pembelajaran</span>
+            <p class="text-sm font-bold text-slate-800">Weighted Area-Ratio Regression</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">Dataset Pembelajaran Mandiri (AI Training Logs)</h3>
+            <p class="text-xs text-slate-500">Setiap penyesuaian aktual menjadi acuan rasio kebutuhan per m² untuk kalkulasi berikutnya.</p>
+          </div>
+          <button onclick="clearAiLogs()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition">
+            Hapus Semua Dataset AI
+          </button>
+        </div>
+        <div class="overflow-x-auto w-full">
+          <table class="w-full min-w-[680px] text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                <th class="py-3 px-4">Tanggal</th>
+                <th class="py-3 px-4">Produk</th>
+                <th class="py-3 px-4">Dimensi (Luas)</th>
+                <th class="py-3 px-4">Material</th>
+                <th class="py-3 px-4 text-center">Prediksi Awal</th>
+                <th class="py-3 px-4 text-center">Aktual Lapangan</th>
+                <th class="py-3 px-4 text-center">Rasio Baru/m²</th>
+                <th class="py-3 px-4 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="aiLogsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200">
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">Riwayat Proyek &amp; Penawaran RAB</h3>
+        </div>
+        <div class="overflow-x-auto w-full">
+          <table class="w-full min-w-[620px] text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                <th class="py-3 px-4">Tanggal</th>
+                <th class="py-3 px-4">Klien / Proyek</th>
+                <th class="py-3 px-4">Produk &amp; Ukuran</th>
+                <th class="py-3 px-4 text-right admin-only-col">Total Modal</th>
+                <th class="py-3 px-4 text-right">Harga Penawaran</th>
+                <th class="py-3 px-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="projectHistoryBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: DETAIL PRODUK -->
+  <div id="productDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="flex flex-wrap items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+          <span id="modalProdCategory" class="text-[11px] sm:text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg truncate">Kategori</span>
+          <span id="modalProdTypeBadge" class="text-[11px] sm:text-xs font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg truncate">Tipe</span>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 ml-auto">
+          <button type="button" id="modalEditProductBtn" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-pen-to-square"></i><span>Edit</span>
+          </button>
+          <button type="button" id="modalDeleteProductBtn" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-trash-can"></i><span class="hidden sm:inline">Hapus</span>
+          </button>
+          <button onclick="closeProductDetailModal()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 p-4 sm:p-6 max-h-[84vh] overflow-y-auto">
+        <div class="md:col-span-6 space-y-3 min-w-0">
+          <div class="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-900 border border-slate-200">
+            <img id="modalMainImage" src="" alt="Foto Produk" class="w-full h-full object-cover" />
+            <div id="modalVideoWrapper" class="hidden w-full h-full bg-black"></div>
+          </div>
+          <div id="modalThumbnails" class="flex gap-2 overflow-x-auto pb-1"></div>
+        </div>
+
+        <div class="md:col-span-6 flex flex-col justify-between space-y-4 sm:space-y-5 min-w-0">
+          <div class="space-y-3">
+            <h2 id="modalProdTitle" class="text-lg sm:text-2xl font-extrabold text-slate-900 leading-tight">Nama Produk</h2>
+            <div class="p-3 sm:p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <span class="text-xs text-emerald-700 font-semibold block">Estimasi Harga Jual Mulai</span>
+              <span id="modalProdPrice" class="text-xl sm:text-2xl font-extrabold text-emerald-700">Rp 0 / m²</span>
+            </div>
+            <p id="modalProdDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">Deskripsi produk...</p>
+            <div class="pt-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Spesifikasi Material Standar:</h4>
+              <ul id="modalProdSpecs" class="space-y-1.5 text-sm text-slate-700"></ul>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+            <button id="modalUseInCalcBtn" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition">
+              <i class="fa-solid fa-calculator"></i><span>Hitung Ukuran</span>
+            </button>
+            <button id="modalSellMarketplaceBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition">
+              <i class="fa-solid fa-share-nodes"></i><span>Jual / Listing</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: FORM TAMBAH / EDIT PRODUK -->
+  <div id="productFormModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50">
+        <h3 id="productFormTitle" class="font-bold text-base sm:text-lg text-slate-900">Tambah Produk Baru ke Etalase</h3>
+        <button onclick="closeProductFormModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700 shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="productForm" onsubmit="saveProductForm(event)" class="p-4 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="editProductId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Produk *</label>
+            <input type="text" id="prodNameInput" required placeholder="Misal: Kanopi Kaca Tempered" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">Kategori *</label>
+              <button type="button" onclick="openCategoryManagerModal()" class="text-[11px] font-bold text-amber-600 hover:underline">+ Kategori Baru</button>
+            </div>
+            <select id="prodCatInput" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Sistem</label>
+            <select id="prodTypeInput" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm">
+              <option value="Standar">Standar / Konstruksi</option>
+              <option value="Bermotor">Otomatis / Bermotor (Sliding/Swing)</option>
+              <option value="Manual">Manual (Dorong / Lipat)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mode Estimasi Harga Jual / m²</label>
+            <select id="prodPriceModeInput" onchange="toggleProductAutoPriceMode()" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-semibold bg-amber-50/40">
+              <option value="auto">Otomatis dari Input 10 m²</option>
+              <option value="manual">Manual (Tetap / Custom)</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">Output Harga Jual / 1 m² *</label>
+              <span id="prodAutoPriceHint" class="text-[10px] font-bold text-emerald-600">Auto-Sync</span>
+            </div>
+            <input type="number" id="prodPriceInput" required min="0" step="1" value="650000" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-bold" />
+          </div>
+        </div>
+
+        <div id="prodAutoPricingParams" class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 pb-2">
+            <span class="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-calculator text-emerald-600"></i>
+              <span>Simulasi Otomatis: Input Bahan <span id="prodSimRefAreaLabel">10</span> m² &rarr; Harga Per 1 m²</span>
+            </span>
+            <span id="prodFormTotalBatchText" class="text-[11px] font-bold text-emerald-800 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">Total Bahan 10 m²: Rp 0</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-950 mb-1">Est. Jasa Tukang / 1 m² (Rp)</label>
+              <input type="number" id="prodLaborPerSqmInput" min="0" step="1" value="125000" oninput="recalculateProductFormSuggestedPrice()" class="w-full px-3 py-1.5 bg-white border border-emerald-300 rounded-xl text-xs font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-950 mb-1">Target Margin Produk (%)</label>
+              <input type="number" id="prodMarginPctInput" min="0" max="500" step="1" value="30" oninput="recalculateProductFormSuggestedPrice()" class="w-full px-3 py-1.5 bg-white border border-emerald-300 rounded-xl text-xs font-bold text-slate-900" />
+            </div>
+            <div class="flex flex-col justify-center bg-white px-3 py-1.5 rounded-xl border border-emerald-200">
+              <span class="text-[10px] text-slate-500 font-semibold">Modal Bahan + Jasa / 1 m²:</span>
+              <span id="prodFormModalPerSqmText" class="text-xs font-extrabold text-slate-900">Rp 0 / m²</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Produk &amp; Keunggulan</label>
+          <textarea id="prodDescInput" rows="2" placeholder="Jelaskan bahan, ketebalan, serta finishing produk..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-700">Foto Produk (URL / File)</label>
+              <button type="button" onclick="searchMediaForProduct('image')" class="text-[11px] font-bold text-indigo-600 hover:underline">Cari Foto</button>
+            </div>
+            <div class="flex gap-1.5">
+              <input type="text" id="prodImageUrlInput" placeholder="Tempel URL foto..." class="flex-1 min-w-0 px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs" />
+              <button type="button" onclick="addProductImageUrlToPreview()" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-xl shrink-0">+ URL</button>
+            </div>
+            <input type="file" id="prodImageFile" accept="image/*" multiple onchange="handleProductImageUpload(event)" class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950" />
+            <div id="prodImagePreviewList" class="flex gap-2 overflow-x-auto pt-1"></div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-700">Video Demo (Link / File MP4)</label>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="searchMediaForProduct('video')" class="text-[11px] font-bold text-indigo-600 hover:underline">Cari Video</button>
+                <button type="button" onclick="clearProductVideoInput()" class="text-[11px] font-bold text-rose-600 hover:underline">Hapus</button>
+              </div>
+            </div>
+            <input type="text" id="prodVideoUrlInput" placeholder="Link video atau MP4..." class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs" />
+            <input type="file" id="prodVideoFile" accept="video/*" onchange="handleProductVideoUpload(event)" class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white" />
+            <p id="prodVideoStatusText" class="text-[11px] text-emerald-700 font-medium"></p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 p-3 rounded-2xl border border-amber-200">
+            <div>
+              <label class="text-xs font-extrabold text-slate-900 block">Input Kebutuhan Material untuk Luas Acuan (Default 10 m²)</label>
+              <span class="text-[11px] text-slate-600">Masukkan total bahan untuk <strong>10 m²</strong>, sistem otomatis menghitung pemakaian &amp; harga per <strong>1 m²</strong>.</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-amber-300 shadow-sm">
+                <span class="text-[11px] font-bold text-slate-700">Luas Acuan:</span>
+                <input type="number" step="0.5" min="1" id="prodRefAreaInput" value="10" oninput="recalculateProductFormSuggestedPrice()" class="w-14 bg-amber-50 border border-amber-300 rounded-lg px-1.5 py-0.5 text-xs font-extrabold text-center text-slate-900" />
+                <span class="text-[11px] font-bold text-slate-600">m²</span>
+              </div>
+              <button type="button" onclick="addRecipeRowInForm()" class="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-xl transition">+ Tambah Bahan</button>
+            </div>
+          </div>
+          <div id="prodRecipeRows" class="space-y-2.5"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeProductFormModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm">Simpan Produk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: FORM TAMBAH / EDIT MATERIAL -->
+  <div id="materialFormModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <h3 id="materialFormTitle" class="font-bold text-base text-slate-900">Tambah Material Baru</h3>
+        <button onclick="closeMaterialFormModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="saveMaterialForm(event)" class="p-6 space-y-4">
+        <input type="hidden" id="editMaterialId" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama &amp; Spesifikasi Material *</label>
+          <input type="text" id="matNameInput" required placeholder="Misal: Besi Hollow Galvanis 40x60 (1.4mm)" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Item *</label>
+            <select id="matCatInput" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Satuan Beli *</label>
+            <select id="matUnitSelect" onchange="onMaterialUnitSelectChange()" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm">
+              <option value="Batang (Panjang 6m)">Batang (Panjang 6m)</option>
+              <option value="Batang (Panjang 4m)">Batang (Panjang 4m)</option>
+              <option value="Batang (Panjang 3m)">Batang (Panjang 3m)</option>
+              <option value="Batang (Panjang 1m)">Batang (Panjang 1m)</option>
+              <option value="Buah / Pcs">Buah / Pcs</option>
+              <option value="Lembar">Lembar</option>
+              <option value="Meter Lari">Meter Lari</option>
+              <option value="Meter Persegi (m²)">Meter Persegi (m²)</option>
+              <option value="Set / Paket">Set / Paket</option>
+              <option value="Kg">Kg</option>
+              <option value="Dus / Kotak">Dus / Kotak</option>
+              <option value="Roll">Roll</option>
+              <option value="kWh Proyek">kWh Proyek</option>
+              <option value="__custom__">+ Satuan Custom...</option>
+            </select>
+            <input type="text" id="matUnitCustomInput" placeholder="Ketik nama satuan..." class="hidden mt-2 w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Harga Modal Satuan (Rp) *</label>
+          <input type="number" id="matPriceInput" required min="0" step="1" placeholder="168000" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-bold" />
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeMaterialFormModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">Simpan Material</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: PREVIEW & CETAK SURAT PENAWARAN HARGA -->
+  <div id="quoteModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50 no-print">
+        <h3 class="font-bold text-sm sm:text-base text-slate-900">Surat Penawaran Harga Klien (RAB)</h3>
+        <button onclick="closeQuoteModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="printQuoteArea" class="p-5 sm:p-8 space-y-5 max-h-[76vh] overflow-y-auto text-slate-900">
+        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-4 gap-4">
+          <div class="flex items-center gap-3.5">
+            <div id="quoteLogoContainer" class="hidden w-14 h-14 rounded-xl border border-slate-200 overflow-hidden shrink-0 bg-white">
+              <img id="quoteLogoImg" src="" alt="Logo" class="w-full h-full object-contain" />
+            </div>
+            <div>
+              <h2 id="quoteShopTitleText" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">MINAR JAYA LOGAM</h2>
+              <p id="quoteShopSubtitleText" class="text-xs text-slate-600">Spesialis Kanopi, Pintu Pagar Otomatis/Manual, Teralis &amp; Konstruksi Baja</p>
+            </div>
+          </div>
+          <div class="text-right text-xs text-slate-600 shrink-0">
+            <p id="quoteNumberText" class="font-bold text-slate-900">No: QTN-2026-001</p>
+            <p id="quoteDateText">Tanggal: -</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs sm:text-sm">
+          <div>
+            <span class="text-slate-500 block text-xs">Kepada Yth:</span>
+            <strong id="quoteClientText" class="text-base text-slate-900">-</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-xs">Item Pekerjaan:</span>
+            <strong id="quoteProductText" class="text-slate-900">-</strong>
+            <span id="quoteDimensionText" class="block text-xs text-slate-600 mt-0.5">-</span>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Rincian Spesifikasi Material Utama:</h4>
+          <table class="w-full border border-slate-200 text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="py-2 px-3 text-left w-10">No</th>
+                <th class="py-2 px-3 text-left">Deskripsi Material &amp; Spesifikasi</th>
+                <th class="py-2 px-3 text-center w-36">Volume / Qty</th>
+              </tr>
+            </thead>
+            <tbody id="quoteSpecsTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 print-avoid-break">
+          <div>
+            <span class="text-xs font-bold uppercase text-emerald-800 block">Total Nilai Penawaran Pekerjaan</span>
+            <span id="quoteTaxNoteText" class="text-xs text-emerald-700">Termasuk Jasa Pasang &amp; Finishing</span>
+          </div>
+          <span id="quoteFinalTotalText" class="text-2xl font-extrabold text-emerald-800">Rp 0</span>
+        </div>
+
+        <div class="pt-4 grid grid-cols-2 gap-6 text-xs text-slate-700 print-avoid-break">
+          <div>
+            <p class="font-bold text-slate-900 mb-10">Hormat Kami,</p>
+            <p id="quoteSignatureShopText" class="font-bold text-slate-900 border-t border-slate-300 pt-1 inline-block min-w-[160px]">Minar Jaya Logam</p>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-slate-900 mb-10">Disetujui Klien,</p>
+            <p id="quoteSignatureClientText" class="font-bold text-slate-900 border-t border-slate-300 pt-1 inline-block min-w-[160px]">(.................................)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 no-print">
+        <button type="button" onclick="copyQuoteToWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+          <i class="fa-brands fa-whatsapp"></i><span>Salin ke WhatsApp</span>
+        </button>
+        <button type="button" onclick="exportQuoteToExcel()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+          <i class="fa-solid fa-file-excel"></i><span>Export Excel (.xlsx)</span>
+        </button>
+        <button type="button" onclick="printQuotePDF()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+          <i class="fa-solid fa-print"></i><span>Cetak / Simpan PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: PUBLIKASI MARKETPLACE -->
+  <div id="marketplacePublishModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+        <h3 class="font-bold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-share-nodes text-indigo-600"></i>
+          <span>Publikasi Produk ke Marketplace</span>
+        </h3>
+        <button onclick="closeMarketplacePublishModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="mpPublishProductId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 items-center">
+          <div class="sm:col-span-3">
+            <img id="mpPreviewImg" src="" alt="Preview" class="w-full aspect-[4/3] object-cover rounded-xl border border-slate-200" />
+          </div>
+          <div class="sm:col-span-9 space-y-2">
+            <span id="mpPreviewCategory" class="text-[10px] font-bold uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Kategori</span>
+            <h4 id="mpPreviewName" class="font-extrabold text-sm sm:text-base text-slate-900">Nama Produk</h4>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500">Panjang (m)</label>
+                <input type="number" step="0.1" min="0.5" id="mpDimP" value="1" oninput="updateMarketplaceListingPreview()" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500">Lebar/Tinggi (m)</label>
+                <input type="number" step="0.1" min="0.5" id="mpDimLT" value="1" oninput="updateMarketplaceListingPreview()" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold" />
+              </div>
+              <div class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg flex flex-col justify-center">
+                <span class="text-[9px] text-emerald-100">Harga Listing</span>
+                <span id="mpComputedPriceText" class="text-xs font-extrabold">Rp 0</span>
+              </div>
+            </div>
+            <input type="hidden" id="mpWeightGram" value="18000" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-2xl border border-blue-200 bg-blue-50/60 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-blue-900"><i class="fa-brands fa-facebook mr-1"></i>FB Marketplace</span>
+              <span id="mpStatusFbBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-blue-700">Siap Posting</span>
+            </div>
+            <button type="button" onclick="launchMarketplacePost('facebook')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded-xl text-xs">Buka &amp; Posting FB</button>
+          </div>
+
+          <div class="p-3 rounded-2xl border border-orange-200 bg-orange-50/60 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-orange-900"><i class="fa-solid fa-bag-shopping mr-1"></i>Shopee</span>
+              <span id="mpStatusShopeeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-orange-700">Siap Posting</span>
+            </div>
+            <button type="button" onclick="launchMarketplacePost('shopee')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-3 rounded-xl text-xs">Buka &amp; Posting Shopee</button>
+          </div>
+
+          <div class="p-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-900"><i class="fa-solid fa-store mr-1"></i>Tokopedia</span>
+              <span id="mpStatusTokpedBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-emerald-700">Siap Posting</span>
+            </div>
+            <button type="button" onclick="launchMarketplacePost('tokopedia')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-xl text-xs">Buka &amp; Posting Tokped</button>
+          </div>
+        </div>
+
+        <div class="space-y-3 border border-slate-200 rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Paket Judul SEO &amp; Deskripsi Spesifikasi Siap Tempel</label>
+            <button type="button" onclick="copyFullMarketplacePackage()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-copy text-amber-400"></i>
+              <span>Salin Paket Listing</span>
+            </button>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Judul Produk SEO Marketplace:</label>
+            <input type="text" id="mpSeoTitleInput" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Deskripsi Lengkap &amp; Spesifikasi Material:</label>
+            <textarea id="mpSeoDescInput" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-mono leading-relaxed"></textarea>
+          </div>
+        </div>
+
+        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="bg-white p-2.5 rounded-xl border border-indigo-100 space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-blue-700 cursor-pointer">
+                <input type="checkbox" id="mpLiveFbCheck" class="accent-blue-600 w-4 h-4 rounded" />
+                <span>Tayang di FB</span>
+              </label>
+              <input type="url" id="mpLiveFbUrl" placeholder="Link listing FB (opsional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px]" />
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-indigo-100 space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-orange-600 cursor-pointer">
+                <input type="checkbox" id="mpLiveShopeeCheck" class="accent-orange-500 w-4 h-4 rounded" />
+                <span>Tayang di Shopee</span>
+              </label>
+              <input type="url" id="mpLiveShopeeUrl" placeholder="Link produk Shopee (opsional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px]" />
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-indigo-100 space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-emerald-700 cursor-pointer">
+                <input type="checkbox" id="mpLiveTokpedCheck" class="accent-emerald-600 w-4 h-4 rounded" />
+                <span>Tayang di Tokopedia</span>
+              </label>
+              <input type="url" id="mpLiveTokpedUrl" placeholder="Link produk Tokopedia (opsional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px]" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="exportMarketplaceCSV('shopee')" class="bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 text-xs font-bold px-3 py-1.5 rounded-xl transition">CSV Shopee</button>
+              <button type="button" onclick="exportMarketplaceCSV('tokopedia')" class="bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1.5 rounded-xl transition">CSV Tokopedia</button>
+            </div>
+            <button type="button" onclick="saveMarketplaceListingStatus()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition">
+              <i class="fa-solid fa-check mr-1.5"></i>Simpan Status Tayang
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: PENGATURAN (PROFIL, LOGO, WHATSAPP, SERTIFIKAT & MARKETPLACE) -->
+  <div id="marketplaceSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-slate-50">
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="fa-solid fa-gear text-amber-500 shrink-0"></i>
+          <h3 class="font-bold text-sm sm:text-lg text-slate-900 truncate">Pengaturan Profil, WhatsApp &amp; Sertifikat</h3>
+        </div>
+        <button onclick="closeMarketplaceSettingsModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700 shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveMarketplaceSettings(event)" class="p-4 sm:p-6 space-y-4 max-h-[84vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Bengkel / Brand Toko *</label>
+            <input type="text" id="setMpShopName" required class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Lokasi / Kota Workshop</label>
+            <input type="text" id="setMpLocation" placeholder="Misal: Negara, Jembrana - Bali" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <!-- Pengaturan Nomor WhatsApp (Sinkron ke Web Pelanggan) -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Utama (Sinkron ke Web Pelanggan)</label>
+          <input type="text" id="setMpWhatsapp" placeholder="Contoh: 087747824466 atau 6287747824466" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-semibold" />
+          <p class="text-[11px] text-slate-400 mt-1">Otomatis dirapikan ke format 628... dan langsung dipakai oleh tombol WhatsApp di Web Pelanggan.</p>
+        </div>
+
+        <!-- Logo Bengkel -->
+        <div class="space-y-3 bg-slate-50 p-3 sm:p-4 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Logo Bengkel / Perusahaan</p>
+            <button type="button" onclick="removeShopLogo()" class="text-[11px] font-bold text-rose-600 hover:underline">Hapus Logo</button>
+          </div>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <div id="settingsLogoPreviewBox" class="w-16 h-16 rounded-xl border border-slate-300 bg-white flex items-center justify-center overflow-hidden shrink-0">
+              <span class="text-[10px] text-slate-400 text-center font-medium">Belum Ada Logo</span>
+            </div>
+            <div class="w-full sm:flex-1 space-y-2">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="setShopLogoUrl" placeholder="Tempel URL gambar logo (https://...)" class="w-full sm:flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs" />
+                <button type="button" onclick="applyShopLogoUrl()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs whitespace-nowrap">Pakai URL</button>
+              </div>
+              <input type="file" id="setShopLogoFile" accept="image/*" onchange="handleShopLogoUpload(event)" class="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Sertifikat & Legalitas (Otomatis Tampil di Web Pelanggan) -->
+        <div class="space-y-3 bg-amber-50/60 p-3.5 sm:p-4 rounded-2xl border border-amber-200">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider text-amber-950">Sertifikat &amp; Legalitas</p>
+              <p class="text-[11px] text-amber-800">Tampil otomatis di bagian Sertifikasi &amp; Legalitas pada Web Pelanggan.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" id="certTitleInput" placeholder="Judul (misal: Sertifikat Keahlian Las / NIB)" class="sm:col-span-6 px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs" />
+            <input type="text" id="certIssuerInput" placeholder="Penerbit (misal: BNSP / OSS)" class="sm:col-span-4 px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs" />
+            <input type="text" id="certYearInput" placeholder="Tahun" class="sm:col-span-2 px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <input type="text" id="certImageUrlInput" placeholder="Tempel URL foto sertifikat (opsional)" class="sm:col-span-5 px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs" />
+            <input type="file" id="certImageFileInput" accept="image/*" onchange="handleCertFileSelect(event)" class="sm:col-span-4 text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-900 file:text-white" />
+            <button type="button" onclick="addCertificateItem()" class="sm:col-span-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs transition">+ Tambah</button>
+          </div>
+
+          <div id="settingsCertList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <!-- Akses Marketplace -->
+        <div class="space-y-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Akses Akun Marketplace</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <a href="https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2Fmarketplace%2Fyou%2Fselling" target="_blank" rel="noopener noreferrer" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-2 rounded-xl text-xs text-center transition">Login Facebook</a>
+            <a href="https://seller.shopee.co.id/account/signin" target="_blank" rel="noopener noreferrer" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 py-2 rounded-xl text-xs text-center transition">Login Shopee</a>
+            <a href="https://seller.tokopedia.com/login" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs text-center transition">Login Tokopedia</a>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Template Catatan &amp; Hashtag Otomatis Jualan</label>
+          <textarea id="setMpHashtags" rows="2" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeMarketplaceSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">Simpan &amp; Sinkronkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 7: KELOLA KATEGORI PRODUK -->
+  <div id="categoryManagerModal" class="fixed inset-0 z-[60] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-folder-plus text-amber-500"></i>
+          <span>Kelola Kategori Produk</span>
+        </h3>
+        <button onclick="closeCategoryManagerModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <form onsubmit="addNewCategory(event)" class="flex gap-2">
+          <input type="text" id="newCategoryNameInput" required placeholder="Nama kategori baru..." class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm shrink-0 transition">Tambah</button>
+        </form>
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Daftar Kategori Aktif:</span>
+          <div id="categoryManagerList" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script>
+    // 1. HELPER & OFFLINE FALLBACK IMAGE
+    function createOfflineFallbackSVG(title = 'Minar Jaya Logam') {
+      const safeTitle = String(title || 'Minar Jaya Logam').replace(/[<>&"']/g, '').slice(0, 34);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="800" height="600" fill="url(#bg)"/><g stroke="#f59e0b" stroke-width="3" opacity="0.35"><line x1="80" y1="120" x2="720" y2="120"/><line x1="80" y1="480" x2="720" y2="480"/><line x1="120" y1="80" x2="120" y2="520"/><line x1="680" y1="80" x2="680" y2="520"/></g><text x="400" y="290" fill="#fbbf24" font-family="sans-serif" font-size="28" font-weight="bold" text-anchor="middle">${safeTitle}</text><text x="400" y="330" fill="#94a3b8" font-family="sans-serif" font-size="18" text-anchor="middle">Minar Jaya Logam — Katalog Produk</text></svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+    const OFFLINE_FALLBACK_IMG = createOfflineFallbackSVG('Minar Jaya Logam');
+
+    // 2. SEED DATA
+    const DEFAULT_CATEGORIES = [
+      'Kanopi',
+      'Pintu Pagar Bermotor',
+      'Pintu Pagar Manual',
+      'Teralis & Railing'
+    ];
+
+    const MATERIAL_ITEM_CATEGORIES = [
+      'Besi Hollow',
+      'Besi Nako & Siku',
+      'Pipa, UNP, CNP & WF',
+      'Plat Besi & Laser Cutting',
+      'Atap Alderon & uPVC',
+      'Atap Spandek & Seng',
+      'Polycarbonate, Solarflat & Kaca',
+      'Mesin Motor & Rel Pagar',
+      'Aksesoris Pagar & Baut',
+      'Kawat Las & Mata Gerinda',
+      'Cat, Thinner & Listrik'
+    ];
+
+    const CONSUMABLE_ITEM_CATEGORIES = [
+      'Kawat Las & Mata Gerinda',
+      'Cat, Thinner & Listrik',
+      'Pendukung (Consumable)'
+    ];
+
+    const STANDARD_MATERIAL_UNITS = [
+      'Batang (Panjang 6m)',
+      'Batang (Panjang 4m)',
+      'Batang (Panjang 3m)',
+      'Batang (Panjang 1m)',
+      'Lonjor (Panjang 6m)',
+      'Buah / Pcs',
+      'Lembar',
+      'Meter Lari',
+      'Meter Persegi (m²)',
+      'Set / Paket',
+      'Kg',
+      'Dus / Kotak',
+      'Kaleng / Liter',
+      'Roll',
+      'Ikat / Pack',
+      'Pasang',
+      'kWh Proyek'
+    ];
+
+    const DEFAULT_SEED_DATA = {
+      categories: [...DEFAULT_CATEGORIES],
+      certificates: [],
+      materials: [
+        { id: 'MAT-01', name: 'Besi Hollow Galvanis 40x60 (Tebal 1.4mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 168000, updatedAt: '2026-12-16' },
+        { id: 'MAT-01A', name: 'Besi Hollow Galvanis 40x60 (Tebal 1.0mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 122000, updatedAt: '2026-12-16' },
+        { id: 'MAT-01B', name: 'Besi Hollow Galvanis 40x60 (Tebal 1.2mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 145000, updatedAt: '2026-12-16' },
+        { id: 'MAT-01C', name: 'Besi Hollow Galvanis 40x60 (Tebal 1.6mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 195000, updatedAt: '2026-12-16' },
+        { id: 'MAT-01F', name: 'Besi Hollow Galvanis 40x80 (Tebal 1.4mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 205000, updatedAt: '2026-12-16' },
+        { id: 'MAT-02', name: 'Besi Hollow Galvanis 40x40 (Tebal 1.2mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 125000, updatedAt: '2026-12-16' },
+        { id: 'MAT-02C', name: 'Besi Hollow Galvanis 40x40 (Tebal 1.4mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 148000, updatedAt: '2026-12-16' },
+        { id: 'MAT-03', name: 'Besi Hollow Galvanis 20x40 (Tebal 1.2mm)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 95000, updatedAt: '2026-12-16' },
+        { id: 'MAT-22', name: 'Besi Hollow Galvanis 50x100 (Tebal 1.6mm - Tiang Utama)', category: 'Besi Hollow', unit: 'Batang (Panjang 6m)', price: 325000, updatedAt: '2026-12-16' },
+        { id: 'MAT-04', name: 'Besi Nako Polos 12mm (Full)', category: 'Besi Nako & Siku', unit: 'Batang (Panjang 6m)', price: 68000, updatedAt: '2026-12-16' },
+        { id: 'MAT-28', name: 'Besi Siku 40x40 (Tebal 3mm)', category: 'Besi Nako & Siku', unit: 'Batang (Panjang 6m)', price: 118000, updatedAt: '2026-12-16' },
+        { id: 'MAT-30', name: 'Pipa Galvanis 1.5 Inch (Tebal 1.6mm - Handrail)', category: 'Pipa, UNP, CNP & WF', unit: 'Batang (Panjang 6m)', price: 192000, updatedAt: '2026-12-16' },
+        { id: 'MAT-05', name: 'Besi Kanal UNP 100 (Rel Bawah / Tiang)', category: 'Pipa, UNP, CNP & WF', unit: 'Batang (Panjang 6m)', price: 385000, updatedAt: '2026-12-16' },
+        { id: 'MAT-34', name: 'Plat Eser Hitam 1.2mm (1.2m × 2.4m)', category: 'Plat Besi & Laser Cutting', unit: 'Lembar', price: 345000, updatedAt: '2026-12-16' },
+        { id: 'MAT-08', name: 'Plat Cutting Laser Motif Minimalis (Tebal 2.0mm - 1.2x2.4m)', category: 'Plat Besi & Laser Cutting', unit: 'Lembar', price: 950000, updatedAt: '2026-12-16' },
+        { id: 'MAT-06', name: 'Atap Alderon Double Layer 830 (Tebal 10mm - Putih/Biru)', category: 'Atap Alderon & uPVC', unit: 'Meter Lari', price: 175000, updatedAt: '2026-12-16' },
+        { id: 'MAT-37', name: 'Atap Alderon RS Single Layer Roma (Tebal 1.2mm)', category: 'Atap Alderon & uPVC', unit: 'Meter Lari', price: 76000, updatedAt: '2026-12-16' },
+        { id: 'MAT-07', name: 'Atap Spandek Pasir Peredam (Tebal 0.35mm)', category: 'Atap Spandek & Seng', unit: 'Meter Lari', price: 78000, updatedAt: '2026-12-16' },
+        { id: 'MAT-49', name: 'Atap Solarflat Solid Transparan (Tebal 3.0mm - Lebar 1.22m)', category: 'Polycarbonate, Solarflat & Kaca', unit: 'Meter Lari', price: 465000, updatedAt: '2026-12-16' },
+        { id: 'MAT-09', name: 'Paket Mesin Sliding Gate 1000kg + 2 Remote', category: 'Mesin Motor & Rel Pagar', unit: 'Set / Paket', price: 3450000, updatedAt: '2026-12-16' },
+        { id: 'MAT-51', name: 'Paket Mesin Sliding Gate 600kg + 2 Remote', category: 'Mesin Motor & Rel Pagar', unit: 'Set / Paket', price: 2750000, updatedAt: '2026-12-16' },
+        { id: 'MAT-10', name: 'Gear Rack Galvanis (Rel Gigi Motor)', category: 'Mesin Motor & Rel Pagar', unit: 'Batang (Panjang 1m)', price: 135000, updatedAt: '2026-12-16' },
+        { id: 'MAT-11', name: 'Roda Pagar Besi Bubut Bearing 8cm + Rel As', category: 'Mesin Motor & Rel Pagar', unit: 'Set / Paket', price: 185000, updatedAt: '2026-12-16' },
+        { id: 'MAT-12', name: 'Engsel Bubut Pagar Lipat Heavy Duty (1 Inch)', category: 'Aksesoris Pagar & Baut', unit: 'Buah / Pcs', price: 28000, updatedAt: '2026-12-16' },
+        { id: 'MAT-13', name: 'Kawat Las Nikko Steel RD-260 (2.6mm)', category: 'Kawat Las & Mata Gerinda', unit: 'Dus / Kotak', price: 145000, updatedAt: '2026-12-16' },
+        { id: 'MAT-14', name: 'Mata Gerinda Potong 4" Resibon / WD', category: 'Kawat Las & Mata Gerinda', unit: 'Buah / Pcs', price: 8500, updatedAt: '2026-12-16' },
+        { id: 'MAT-15', name: 'Mata Gerinda Poles / Amplas Flap Disc', category: 'Kawat Las & Mata Gerinda', unit: 'Buah / Pcs', price: 14000, updatedAt: '2026-12-16' },
+        { id: 'MAT-16', name: 'Paket Cat Epoxy + Cat Finishing + Thinner', category: 'Cat, Thinner & Listrik', unit: 'Set / Paket', price: 135000, updatedAt: '2026-12-16' },
+        { id: 'MAT-17', name: 'Estimasi Listrik Mesin Las Inverter & Gerinda', category: 'Cat, Thinner & Listrik', unit: 'kWh Proyek', price: 2000, updatedAt: '2026-12-16' }
+      ],
+      products: [
+        {
+          id: 'PRD-01',
+          name: 'Kanopi Alderon Rangka Hollow Galvanis Minimalis',
+          category: 'Kanopi',
+          type: 'Standar',
+          priceMode: 'auto',
+          pricePerSqm: 680000,
+          laborPerSqm: 125000,
+          marginPct: 30,
+          refArea: 20,
+          description: 'Kanopi carport modern dengan atap uPVC Alderon double layer peredam panas & suara hujan, dipadukan rangka utama besi hollow galvanis 40x60 anti karat serta kisi-kisi 40x40 rapi.',
+          images: [
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Carport_with_storage.jpg?width=900',
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Tampak_Depan_Area_Carport.jpg?width=900'
+          ],
+          videoUrl: 'https://www.youtube.com/watch?v=OmTuR-RgmOI',
+          recipe: [
+            { materialId: 'MAT-01', qtyPerProduct: 8, unit: 'Batang (Panjang 6m)', ratioPerSqm: 0.4, isIronBar: true },
+            { materialId: 'MAT-02', qtyPerProduct: 9, unit: 'Batang (Panjang 6m)', ratioPerSqm: 0.45, isIronBar: true },
+            { materialId: 'MAT-06', qtyPerProduct: 24, unit: 'Meter Lari', ratioPerSqm: 1.2, isIronBar: false },
+            { materialId: 'MAT-13', qtyPerProduct: 2, unit: 'Dus / Kotak', ratioPerSqm: 0.1, isIronBar: false },
+            { materialId: 'MAT-14', qtyPerProduct: 9, unit: 'Buah / Pcs', ratioPerSqm: 0.45, isIronBar: false },
+            { materialId: 'MAT-16', qtyPerProduct: 3, unit: 'Set / Paket', ratioPerSqm: 0.15, isIronBar: false },
+            { materialId: 'MAT-17', qtyPerProduct: 36, unit: 'kWh Proyek', ratioPerSqm: 1.8, isIronBar: false }
+          ]
+        },
+        {
+          id: 'PRD-02',
+          name: 'Pintu Pagar Geser Otomatis (Bermotor / Remote Sliding Gate)',
+          category: 'Pintu Pagar Bermotor',
+          type: 'Bermotor',
+          priceMode: 'auto',
+          pricePerSqm: 1350000,
+          laborPerSqm: 200000,
+          marginPct: 30,
+          refArea: 8.1,
+          description: 'Pintu pagar geser otomatis heavy-duty dilengkapi mesin sliding gate, rel gigi gear rack galvanis, dan remote control jarak jauh.',
+          images: [
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Sliding_electric_gate-001.JPG?width=900'
+          ],
+          videoUrl: 'https://www.youtube.com/watch?v=GZcMkd6EPeE',
+          recipe: [
+            { materialId: 'MAT-01', qtyPerProduct: 4, unit: 'Batang (Panjang 6m)', ratioPerSqm: 0.49, isIronBar: true },
+            { materialId: 'MAT-03', qtyPerProduct: 6, unit: 'Batang (Panjang 6m)', ratioPerSqm: 0.74, isIronBar: true },
+            { materialId: 'MAT-09', qtyPerProduct: 1, unit: 'Set / Paket', ratioPerSqm: 0, fixedQty: 1, isIronBar: false },
+            { materialId: 'MAT-10', qtyPerProduct: 5, unit: 'Batang (Panjang 1m)', ratioPerSqm: 0, useLengthP: true, isIronBar: false },
+            { materialId: 'MAT-11', qtyPerProduct: 1, unit: 'Set / Paket', ratioPerSqm: 0, fixedQty: 1, isIronBar: false },
+            { materialId: 'MAT-13', qtyPerProduct: 1, unit: 'Dus / Kotak', ratioPerSqm: 0.12, isIronBar: false },
+            { materialId: 'MAT-14', qtyPerProduct: 5, unit: 'Buah / Pcs', ratioPerSqm: 0.62, isIronBar: false },
+            { materialId: 'MAT-16', qtyPerProduct: 2, unit: 'Set / Paket', ratioPerSqm: 0.25, isIronBar: false },
+            { materialId: 'MAT-17', qtyPerProduct: 20, unit: 'kWh Proyek', ratioPerSqm: 2.5, isIronBar: false }
+          ]
+        },
+        {
+          id: 'PRD-03',
+          name: 'Pintu Pagar Lipat Minimalis Laser Cutting (Manual)',
+          category: 'Pintu Pagar Manual',
+          type: 'Manual',
+          priceMode: 'auto',
+          pricePerSqm: 890000,
+          laborPerSqm: 165000,
+          marginPct: 30,
+          refArea: 8.1,
+          description: 'Pintu pagar lipat sistem manual dengan kombinasi rangka hollow galvanis dan ornamen plat cutting laser motif modern.',
+          images: [
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Metal_driveway_gate_Hancock_Park.jpg?width=900'
+          ],
+          videoUrl: '',
+          recipe: [
+            { materialId: 'MAT-01', qtyPerProduct: 4, unit: 'Batang (Panjang 6m)', ratioPerSqm: 0.49, isIronBar: true },
+            { materialId: 'MAT-08', qtyPerProduct: 3, unit: 'Lembar', ratioPerSqm: 0.37, isIronBar: false },
+            { materialId: 'MAT-12', qtyPerProduct: 10, unit: 'Buah / Pcs', ratioPerSqm: 1.23, isIronBar: false },
+            { materialId: 'MAT-13', qtyPerProduct: 1, unit: 'Dus / Kotak', ratioPerSqm: 0.12, isIronBar: false },
+            { materialId: 'MAT-16', qtyPerProduct: 2, unit: 'Set / Paket', ratioPerSqm: 0.25, isIronBar: false }
+          ]
+        },
+        {
+          id: 'PRD-04',
+          name: 'Teralis Jendela & Railing Tangga Minimalis Industrial',
+          category: 'Teralis & Railing',
+          type: 'Standar',
+          priceMode: 'auto',
+          pricePerSqm: 540000,
+          laborPerSqm: 140000,
+          marginPct: 30,
+          refArea: 6,
+          description: 'Pengaman jendela besi nako solid dan railing tangga hollow minimalis dengan pengelasan penuh dan finishing anti gores.',
+          images: [
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Window_Grill.JPG?width=900'
+          ],
+          videoUrl: '',
+          recipe: [
+            { materialId: 'MAT-02', qtyPerProduct: 2, unit: 'Batang (Panjang 6m)', ratioPerSqm: 0.33, isIronBar: true },
+            { materialId: 'MAT-04', qtyPerProduct: 5, unit: 'Batang (Panjang 6m)', ratioPerSqm: 0.83, isIronBar: true },
+            { materialId: 'MAT-13', qtyPerProduct: 1, unit: 'Dus / Kotak', ratioPerSqm: 0.16, isIronBar: false },
+            { materialId: 'MAT-15', qtyPerProduct: 3, unit: 'Buah / Pcs', ratioPerSqm: 0.5, isIronBar: false },
+            { materialId: 'MAT-16', qtyPerProduct: 1, unit: 'Set / Paket', ratioPerSqm: 0.16, isIronBar: false }
+          ]
+        }
+      ],
+      aiLogs: [],
+      projectHistory: [],
+      marketplaceSettings: {
+        shopName: 'Minar Jaya Logam',
+        location: 'Lelateng, Negara — Jembrana, Bali',
+        whatsapp: '6287747824466',
+        hashtags: '#bengkellas #kanopiminimalis #pintupagarotomatis #slidinggate #pagarbesi #teralisminimalis',
+        logoBase64: ''
+      }
+    };
+
+    // 3. STATE & CLOUD DATABASE
+    const DB_URL = 'https://ydgpsmknmqlzuawkoecy.supabase.co';
+    const DB_KEY = 'sb_publishable_nlhheJSk_SyhnEI858rQWA_50N931-L';
+    let supabaseClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(DB_URL, DB_KEY);
+      }
+    } catch (e) {
+      console.warn('Gagal memuat layanan database:', e);
+    }
+
+    let appDB = JSON.parse(JSON.stringify(DEFAULT_SEED_DATA));
+    let currentCategoryFilter = 'Semua';
+    let currentCalcMode = 'auto';
+    let currentCalcRows = [];
+    let isClientPresentationMode = false;
+    let tempUploadedProductImages = [];
+    let tempProductVideoUrl = '';
+    let tempCertImageData = '';
+    let syncTimer = null;
+
+    function setSyncBadge(state, label) {
+      const btn = document.getElementById('syncStatusBadge');
+      const icon = document.getElementById('syncIcon');
+      const text = document.getElementById('syncText');
+      if (!btn || !icon || !text) return;
+
+      text.textContent = label;
+      btn.className = 'flex items-center gap-1.5 text-[10px] sm:text-xs px-3 py-1.5 rounded-full cursor-pointer border transition';
+      if (state === 'syncing') {
+        btn.classList.add('bg-amber-500/15', 'text-amber-300', 'border-amber-500/30');
+        icon.className = 'fa-solid fa-spinner fa-spin';
+      } else if (state === 'ok') {
+        btn.classList.add('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-500/30');
+        icon.className = 'fa-solid fa-cloud';
+      } else if (state === 'error') {
+        btn.classList.add('bg-rose-500/15', 'text-rose-300', 'border-rose-500/30');
+        icon.className = 'fa-solid fa-cloud-xmark';
+      } else {
+        btn.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        icon.className = 'fa-solid fa-cloud-arrow-up';
+      }
+    }
+
+    async function loadDatabaseFromCloud() {
+      if (!supabaseClient) return;
+      setSyncBadge('syncing', 'Memuat...');
+      try {
+        const { data, error } = await supabaseClient
+          .from('etalase_sync')
+          .select('payload')
+          .eq('id', 'ADMIN_FULL_DB')
+          .maybeSingle();
+
+        if (error) throw error;
+        if (data && data.payload) {
+          const parsed = data.payload;
+          appDB = {
+            categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
+            certificates: Array.isArray(parsed.certificates) ? parsed.certificates : [],
+            materials: Array.isArray(parsed.materials) && parsed.materials.length ? parsed.materials : JSON.parse(JSON.stringify(DEFAULT_SEED_DATA.materials)),
+            products: Array.isArray(parsed.products) && parsed.products.length ? parsed.products : JSON.parse(JSON.stringify(DEFAULT_SEED_DATA.products)),
+            aiLogs: Array.isArray(parsed.aiLogs) ? parsed.aiLogs : [],
+            projectHistory: Array.isArray(parsed.projectHistory) ? parsed.projectHistory : [],
+            marketplaceSettings: { ...DEFAULT_SEED_DATA.marketplaceSettings, ...(parsed.marketplaceSettings || {}) }
+          };
+          setSyncBadge('ok', 'Tersinkron');
+        } else {
+          setSyncBadge('idle', 'Data Awal');
+        }
+      } catch (err) {
+        console.warn('Gagal memuat database cloud:', err);
+        setSyncBadge('error', 'Mode Sementara');
+      }
+    }
+
+    function saveDatabase() {
+      clearTimeout(syncTimer);
+      setSyncBadge('syncing', 'Menyimpan...');
+      syncTimer = setTimeout(() => {
+        manualSyncToCloud(true);
+      }, 600);
+    }
+
+    async function manualSyncToCloud(silent = false) {
+      if (!supabaseClient) {
+        setSyncBadge('error', 'Offline');
+        return;
+      }
+      setSyncBadge('syncing', 'Menyinkronkan...');
+
+      const publicProducts = (appDB.products || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        type: p.type,
+        pricePerSqm: p.pricePerSqm,
+        description: p.description,
+        images: p.images,
+        videoUrl: p.videoUrl,
+        recipe: (p.recipe || []).map(r => {
+          const mat = appDB.materials.find(m => m.id === r.materialId);
+          return { materialName: mat ? mat.name : 'Material', qty: r.qtyPerProduct, unit: r.unit };
+        })
+      }));
+
+      const publicData = {
+        shopName: appDB.marketplaceSettings?.shopName || 'Minar Jaya Logam',
+        location: appDB.marketplaceSettings?.location || 'Lelateng, Negara — Jembrana, Bali',
+        whatsapp: appDB.marketplaceSettings?.whatsapp || '6287747824466',
+        logo: appDB.marketplaceSettings?.logoBase64 || '',
+        categories: appDB.categories,
+        certificates: appDB.certificates || [],
+        products: publicProducts
+      };
+
+      try {
+        const nowIso = new Date().toISOString();
+        const { error: errAdmin } = await supabaseClient
+          .from('etalase_sync')
+          .upsert({ id: 'ADMIN_FULL_DB', payload: appDB, updated_at: nowIso });
+        if (errAdmin) throw errAdmin;
+
+        const { error: errPub } = await supabaseClient
+          .from('etalase_sync')
+          .upsert({ id: 'PUBLIC_ETALASE', payload: publicData, updated_at: nowIso });
+        if (errPub) throw errPub;
+
+        setSyncBadge('ok', 'Tersinkron');
+        if (!silent) showToast('Database & Etalase Publik berhasil disinkronkan!');
+      } catch (err) {
+        console.error('Sync error:', err);
+        setSyncBadge('error', 'Gagal Sync');
+        if (!silent) showToast('Gagal menyinkronkan data. Periksa koneksi internet Anda.', 'error');
+      }
+    }
+
+    // 4. PERHITUNGAN HARGA & UI HELPERS
+    function computeProductPricingFromRecipe(prod) {
+      const refArea = Math.max(0.1, Number(prod.refArea) || 10);
+      let totalMaterialCost = 0;
+      (prod.recipe || []).forEach(r => {
+        const mat = appDB.materials.find(m => m.id === r.materialId);
+        const unitPrice = mat ? (Number(mat.price) || 0) : 0;
+        const qty = Number(r.qtyPerProduct) || (Number(r.ratioPerSqm) * refArea) || 0;
+        totalMaterialCost += qty * unitPrice;
+      });
+      const materialPerSqm = totalMaterialCost / refArea;
+      const laborPerSqm = prod.laborPerSqm !== undefined ? (Number(prod.laborPerSqm) || 0) : 125000;
+      const marginPct = prod.marginPct !== undefined ? (Number(prod.marginPct) || 0) : 30;
+      const modalPerSqm = materialPerSqm + laborPerSqm;
+      const suggestedSellingPerSqm = Math.round((modalPerSqm * (1 + marginPct / 100)) / 1000) * 1000;
+      return { totalMaterialCost, materialPerSqm, laborPerSqm, modalPerSqm, suggestedSellingPerSqm: Math.max(10000, suggestedSellingPerSqm) };
+    }
+
+    function syncAllProductPricesFromMaterials() {
+      let updatedCount = 0;
+      (appDB.products || []).forEach(prod => {
+        if ((prod.priceMode || 'auto') === 'auto') {
+          const calc = computeProductPricingFromRecipe(prod);
+          if (prod.pricePerSqm !== calc.suggestedSellingPerSqm) {
+            prod.pricePerSqm = calc.suggestedSellingPerSqm;
+            updatedCount++;
+          }
+        }
+      });
+      return updatedCount;
+    }
+
+    function syncCalcRowsWithMasterMaterials() {
+      (currentCalcRows || []).forEach(row => {
+        const mat = appDB.materials.find(m => m.id === row.materialId);
+        if (mat && !row.isManualUnitPrice) {
+          row.unitPrice = Number(mat.price) || 0;
+          row.unit = normalizeBatangUnit(mat.unit);
+        }
+      });
+    }
+
+    function applyBrandIdentityUI() {
+      const settings = appDB.marketplaceSettings || DEFAULT_SEED_DATA.marketplaceSettings;
+      const shopName = settings.shopName || 'Minar Jaya Logam';
+      const logo = settings.logoBase64 || '';
+
+      document.title = `${shopName} — Aplikasi Admin`;
+      const headerTitle = document.getElementById('headerBrandTitle');
+      if (headerTitle) headerTitle.textContent = shopName;
+
+      const headerLogoBtn = document.getElementById('headerBrandLogoBtn');
+      const headerLogoImg = document.getElementById('headerBrandLogoImg');
+      const headerDefaultIcon = document.getElementById('headerBrandDefaultIcon');
+      if (headerLogoImg && headerDefaultIcon) {
+        if (logo) {
+          headerLogoImg.src = logo;
+          headerLogoImg.classList.remove('hidden');
+          headerDefaultIcon.classList.add('hidden');
+          if (headerLogoBtn) headerLogoBtn.classList.remove('bg-amber-500');
+        } else {
+          headerLogoImg.src = '';
+          headerLogoImg.classList.add('hidden');
+          headerDefaultIcon.classList.remove('hidden');
+          if (headerLogoBtn) headerLogoBtn.classList.add('bg-amber-500');
+        }
+      }
+
+      const quoteTitle = document.getElementById('quoteShopTitleText');
+      if (quoteTitle) quoteTitle.textContent = shopName.toUpperCase();
+      const quoteSubtitle = document.getElementById('quoteShopSubtitleText');
+      if (quoteSubtitle && settings.location) {
+        quoteSubtitle.textContent = `Spesialis Kanopi, Pintu Pagar Otomatis/Manual, Teralis & Konstruksi Baja — ${settings.location}`;
+      }
+      renderShopLogoInQuote();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : (type === 'info' ? 'bg-indigo-600' : 'bg-slate-900');
+      const icon = type === 'error' ? 'fa-circle-exclamation' : (type === 'info' ? 'fa-circle-info' : 'fa-circle-check text-amber-400');
+      toast.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 pointer-events-auto border border-white/10 transition-all duration-300`;
+      toast.innerHTML = `<i class="fa-solid ${icon} shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function formatRupiah(amount) {
+      return 'Rp ' + Math.round(Number(amount) || 0).toLocaleString('id-ID');
+    }
+
+    function copyToClipboardSafe(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(textarea);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-amber-500', 'text-amber-400');
+        btn.classList.add('border-transparent', 'text-slate-400');
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-transparent', 'text-slate-400');
+        activeBtn.classList.add('border-amber-500', 'text-amber-400');
+      }
+    }
+
+    function toggleClientMode() {
+      isClientPresentationMode = document.getElementById('clientModeToggle')?.checked || false;
+      const banner = document.getElementById('clientModeBanner');
+      if (banner) banner.classList.toggle('hidden', !isClientPresentationMode);
+      document.querySelectorAll('.admin-only-block, .admin-only-col').forEach(el => {
+        el.classList.toggle('hidden', isClientPresentationMode);
+      });
+      renderCalcMaterialsTable();
+      renderMaterialsTable();
+      renderAiLogsAndHistory();
+    }
+
+    function normalizeBatangUnit(unit) {
+      if (!unit) return 'Batang (Panjang 6m)';
+      const u = String(unit).trim();
+      if (u === 'Batang (6m)' || u === 'Batang') return 'Batang (Panjang 6m)';
+      if (u === 'Batang (4m)') return 'Batang (Panjang 4m)';
+      if (u === 'Batang (3m)') return 'Batang (Panjang 3m)';
+      if (u === 'Batang (1m)') return 'Batang (Panjang 1m)';
+      return u;
+    }
+
+    function getEffectiveArea() {
+      const mode = document.getElementById('calcAreaMode')?.value || 'flat';
+      const P = parseFloat(document.getElementById('dimP')?.value) || 0;
+      const L = parseFloat(document.getElementById('dimL')?.value) || 0;
+      const T = parseFloat(document.getElementById('dimT')?.value) || 0;
+      const label = document.getElementById('areaLabelText');
+      if (mode === 'box') {
+        if (label) label.textContent = 'Total Luas Permukaan (6 Sisi)';
+        return Math.max(0.1, 2 * (P * L + P * T + L * T));
+      } else if (mode === 'perimeter') {
+        if (label) label.textContent = 'Total Keliling Bidang';
+        return Math.max(0.1, 2 * (P + L));
+      }
+      if (label) label.textContent = 'Total Luas Bidang';
+      if (P > 0 && L > 0) return P * L;
+      if (P > 0 && T > 0) return P * T;
+      return Math.max(1, P || L || T || 1);
+    }
+
+    function buildUnitOptionsHTML(selectedUnit) {
+      const norm = normalizeBatangUnit(selectedUnit);
+      const units = [...STANDARD_MATERIAL_UNITS];
+      if (norm && !units.includes(norm)) units.unshift(norm);
+      return units.map(u => `<option value="${u}" ${u === norm ? 'selected' : ''}>${u}</option>`).join('');
+    }
+
+    function buildGroupedMaterialOptionsHTML(selectedMatId, filterCategory = 'Semua', searchQuery = '') {
+      const q = (searchQuery || '').toLowerCase().trim();
+      const filteredMats = appDB.materials.filter(m => {
+        const okCat = !filterCategory || filterCategory === 'Semua' || m.category === filterCategory;
+        const okQ = !q || m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
+        return okCat && okQ;
+      });
+      const selectedMat = appDB.materials.find(m => m.id === selectedMatId);
+      if (selectedMat && !filteredMats.some(m => m.id === selectedMatId)) filteredMats.unshift(selectedMat);
+      if (filteredMats.length === 0) return `<option value="">-- Tidak ada material cocok --</option>`;
+
+      const groups = {};
+      filteredMats.forEach(m => {
+        const cat = m.category || 'Lainnya';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(m);
+      });
+      return Object.keys(groups).map(cat => {
+        const opts = groups[cat].map(m => `<option value="${m.id}" ${m.id === selectedMatId ? 'selected' : ''}>${m.name} — ${formatRupiah(m.price)}</option>`).join('');
+        return `<optgroup label="${cat}">${opts}</optgroup>`;
+      }).join('');
+    }
+
+    function buildMaterialCategoryOptionsHTML(includeAll = true, selectedCat = 'Semua') {
+      const baseCats = [...MATERIAL_ITEM_CATEGORIES];
+      appDB.materials.forEach(m => { if (m.category && !baseCats.includes(m.category)) baseCats.push(m.category); });
+      let html = includeAll ? `<option value="Semua" ${selectedCat === 'Semua' ? 'selected' : ''}>Semua Jenis Item Material</option>` : '';
+      html += baseCats.map(c => `<option value="${c}" ${c === selectedCat ? 'selected' : ''}>${c}</option>`).join('');
+      return html;
+    }
+
+    function populateAllMaterialCategoryDropdowns() {
+      const dbFilter = document.getElementById('dbMaterialCatFilter');
+      if (dbFilter) dbFilter.innerHTML = buildMaterialCategoryOptionsHTML(true, dbFilter.value || 'Semua');
+      const matFormCat = document.getElementById('matCatInput');
+      if (matFormCat) matFormCat.innerHTML = buildMaterialCategoryOptionsHTML(false, matFormCat.value || MATERIAL_ITEM_CATEGORIES[0]);
+      const calcQuickCat = document.getElementById('calcQuickMatCat');
+      if (calcQuickCat) {
+        calcQuickCat.innerHTML = buildMaterialCategoryOptionsHTML(true, calcQuickCat.value || 'Semua');
+        renderCalcQuickSearchResults();
+      }
+    }
+
+    function renderCalcQuickSearchResults() {
+      const cat = document.getElementById('calcQuickMatCat')?.value || 'Semua';
+      const q = (document.getElementById('calcQuickMatSearch')?.value || '').toLowerCase().trim();
+      const resSel = document.getElementById('calcQuickMatResult');
+      if (!resSel) return;
+      const list = appDB.materials.filter(m => (cat === 'Semua' || m.category === cat) && (!q || m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)));
+      resSel.innerHTML = list.length === 0 ? `<option value="">Tidak ditemukan...</option>` : list.map(m => `<option value="${m.id}">${m.name} (${formatRupiah(m.price)})</option>`).join('');
+    }
+
+    function addSelectedQuickCalcMaterial() {
+      const mat = appDB.materials.find(m => m.id === document.getElementById('calcQuickMatResult')?.value);
+      if (!mat) return showToast('Pilih material terlebih dahulu.', 'error');
+      currentCalcRows.push({ materialId: mat.id, predictedQty: 1, actualQty: 1, unit: normalizeBatangUnit(mat.unit), unitPrice: mat.price, isManualUnitPrice: false, isAiAdjusted: false, filterCat: mat.category, searchQuery: '' });
+      renderCalcMaterialsTable();
+      updateFinancialSummary();
+      showToast(`"${mat.name}" ditambahkan ke daftar.`);
+    }
+
+    // 5. ETALASE & KATEGORI
+    function renderCategoryFilters() {
+      const container = document.getElementById('categoryFilterGroup');
+      if (!container) return;
+      const cats = ['Semua', ...(appDB.categories || [])];
+      container.innerHTML = cats.map(cat => {
+        const active = cat === currentCategoryFilter;
+        return `<button type="button" onclick="setCategoryFilter('${cat.replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${cat}</button>`;
+      }).join('');
+    }
+
+    function setCategoryFilter(cat) {
+      currentCategoryFilter = cat;
+      renderCategoryFilters();
+      renderEtalase();
+    }
+
+    function populateProductCategorySelect() {
+      const sel = document.getElementById('prodCatInput');
+      if (sel) sel.innerHTML = (appDB.categories || []).map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function openCategoryManagerModal() {
+      renderCategoryManagerList();
+      document.getElementById('categoryManagerModal').classList.remove('hidden');
+    }
+
+    function closeCategoryManagerModal() {
+      document.getElementById('categoryManagerModal').classList.add('hidden');
+    }
+
+    function renderCategoryManagerList() {
+      const box = document.getElementById('categoryManagerList');
+      if (!box) return;
+      box.innerHTML = (appDB.categories || []).map((cat, idx) => `
+        <div class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 text-xs font-semibold">
+          <span>${cat}</span>
+          ${appDB.categories.length > 1 ? `<button type="button" onclick="deleteCategory(${idx})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function addNewCategory(e) {
+      e.preventDefault();
+      const input = document.getElementById('newCategoryNameInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!appDB.categories.includes(val)) {
+        appDB.categories.push(val);
+        saveDatabase();
+        renderCategoryFilters();
+        populateProductCategorySelect();
+        renderCategoryManagerList();
+        showToast(`Kategori "${val}" ditambahkan!`);
+      }
+      input.value = '';
+    }
+
+    function deleteCategory(idx) {
+      const removed = appDB.categories[idx];
+      appDB.categories.splice(idx, 1);
+      if (currentCategoryFilter === removed) currentCategoryFilter = 'Semua';
+      saveDatabase();
+      renderCategoryFilters();
+      populateProductCategorySelect();
+      renderCategoryManagerList();
+      renderEtalase();
+    }
+
+    function renderEtalase() {
+      const grid = document.getElementById('etalaseGrid');
+      if (!grid) return;
+      const query = (document.getElementById('etalaseSearch')?.value || '').toLowerCase().trim();
+      const filtered = appDB.products.filter(p => (currentCategoryFilter === 'Semua' || p.category === currentCategoryFilter) && (!query || p.name.toLowerCase().includes(query) || (p.description || '').toLowerCase().includes(query)));
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">Tidak ada produk yang cocok dengan filter pencarian.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(prod => {
+        const mainImg = (prod.images && prod.images[0]) ? prod.images[0] : OFFLINE_FALLBACK_IMG;
+        const mp = prod.marketplaceStatus || {};
+        const isAutoPrice = (prod.priceMode || 'auto') === 'auto';
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition group">
+            <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer" onclick="openProductDetailModal('${prod.id}')">
+              <img src="${mainImg}" alt="${prod.name}" onerror="this.onerror=null;this.src='${OFFLINE_FALLBACK_IMG}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-900/85 text-white px-2.5 py-1 rounded-lg backdrop-blur-sm">${prod.category}</span>
+                ${prod.videoUrl ? `<span class="text-[10px] font-bold bg-indigo-600/90 text-white px-2 py-1 rounded-lg"><i class="fa-solid fa-play mr-1"></i>Video</span>` : ''}
+              </div>
+              <div class="absolute bottom-2.5 right-2.5 flex gap-1">
+                ${mp.fb ? `<span class="w-6 h-6 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center shadow"><i class="fa-brands fa-facebook-f"></i></span>` : ''}
+                ${mp.shopee ? `<span class="w-6 h-6 rounded-full bg-orange-500 text-white text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-bag-shopping"></i></span>` : ''}
+                ${mp.tokped ? `<span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-store"></i></span>` : ''}
+              </div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div class="space-y-1.5 cursor-pointer" onclick="openProductDetailModal('${prod.id}')">
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base line-clamp-2 group-hover:text-amber-600 transition">${prod.name}</h3>
+                <p class="text-xs text-slate-500 line-clamp-2">${prod.description || ''}</p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 space-y-2.5">
+                <div class="flex items-baseline justify-between gap-2">
+                  <div class="flex items-center gap-1">
+                    <span class="text-[11px] text-slate-400 font-medium">Estimasi Jual</span>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${isAutoPrice ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${isAutoPrice ? 'Auto' : 'Manual'}</span>
+                  </div>
+                  <span class="text-base font-extrabold text-emerald-700">${formatRupiah(prod.pricePerSqm)}<span class="text-xs font-normal text-slate-500"> / m²</span></span>
+                </div>
+                <div class="grid grid-cols-12 gap-1.5">
+                  <button type="button" onclick="useProductInCalculator('${prod.id}')" class="col-span-6 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition"><i class="fa-solid fa-calculator"></i><span>Hitung</span></button>
+                  <button type="button" onclick="openMarketplacePublishModal('${prod.id}')" class="col-span-4 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold py-2 px-2 rounded-xl text-xs flex items-center justify-center gap-1 transition"><i class="fa-solid fa-share-nodes"></i><span>Jual</span></button>
+                  <button type="button" onclick="openProductFormModal('${prod.id}')" class="col-span-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 rounded-xl text-xs flex items-center justify-center transition"><i class="fa-solid fa-pen"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openProductDetailModal(prodId) {
+      const prod = appDB.products.find(p => p.id === prodId);
+      if (!prod) return;
+      document.getElementById('modalProdCategory').textContent = prod.category;
+      document.getElementById('modalProdTypeBadge').textContent = prod.type || 'Standar';
+      document.getElementById('modalProdTitle').textContent = prod.name;
+      document.getElementById('modalProdPrice').textContent = `${formatRupiah(prod.pricePerSqm)} / m²`;
+      document.getElementById('modalProdDesc').textContent = prod.description || '-';
+      document.getElementById('modalProdSpecs').innerHTML = (prod.recipe || []).map(r => {
+        const mat = appDB.materials.find(m => m.id === r.materialId);
+        return `<li class="flex items-center gap-2 text-xs"><i class="fa-solid fa-check text-emerald-500"></i><span>${mat ? mat.name : 'Material'} (${r.qtyPerProduct || 1} ${normalizeBatangUnit(r.unit)})</span></li>`;
+      }).join('');
+
+      const imgs = (prod.images && prod.images.length > 0) ? prod.images : [OFFLINE_FALLBACK_IMG];
+      showDetailImage(imgs[0]);
+      let thumbHTML = imgs.map(src => `<button type="button" onclick="showDetailImage('${src.replace(/'/g, "\\'")}')" class="w-16 h-12 rounded-xl overflow-hidden border-2 border-slate-200 hover:border-amber-500 shrink-0"><img src="${src}" onerror="this.onerror=null;this.src='${OFFLINE_FALLBACK_IMG}'" class="w-full h-full object-cover" /></button>`).join('');
+      if (prod.videoUrl) {
+        thumbHTML += `<button type="button" onclick="showDetailVideo('${prod.videoUrl.replace(/'/g, "\\'")}')" class="w-20 h-12 rounded-xl bg-indigo-950 text-white border-2 border-indigo-400 flex flex-col items-center justify-center text-[10px] font-bold shrink-0"><i class="fa-solid fa-play text-amber-400 text-xs mb-0.5"></i><span>Video</span></button>`;
+      }
+      document.getElementById('modalThumbnails').innerHTML = thumbHTML;
+
+      document.getElementById('modalEditProductBtn').onclick = () => { closeProductDetailModal(); openProductFormModal(prod.id); };
+      document.getElementById('modalDeleteProductBtn').onclick = () => { closeProductDetailModal(); deleteProductById(prod.id); };
+      document.getElementById('modalUseInCalcBtn').onclick = () => { closeProductDetailModal(); useProductInCalculator(prod.id); };
+      document.getElementById('modalSellMarketplaceBtn').onclick = () => { closeProductDetailModal(); openMarketplacePublishModal(prod.id); };
+      document.getElementById('productDetailModal').classList.remove('hidden');
+    }
+
+    function showDetailImage(src) {
+      const imgEl = document.getElementById('modalMainImage');
+      const vidWrap = document.getElementById('modalVideoWrapper');
+      vidWrap.classList.add('hidden');
+      vidWrap.innerHTML = '';
+      imgEl.classList.remove('hidden');
+      imgEl.src = src;
+      imgEl.onerror = () => { imgEl.src = OFFLINE_FALLBACK_IMG; };
+    }
+
+    function extractYouTubeEmbedUrl(url) {
+      if (!url) return null;
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return m ? `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0` : null;
+    }
+
+    function showDetailVideo(videoUrl) {
+      const imgEl = document.getElementById('modalMainImage');
+      const vidWrap = document.getElementById('modalVideoWrapper');
+      imgEl.classList.add('hidden');
+      vidWrap.classList.remove('hidden');
+      const embedUrl = extractYouTubeEmbedUrl(videoUrl);
+      vidWrap.innerHTML = embedUrl
+        ? `<iframe src="${embedUrl}" title="Video Demo Produk" class="w-full h-full border-0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`
+        : `<video src="${videoUrl}" controls autoplay playsinline preload="metadata" class="w-full h-full object-contain bg-black"></video>`;
+    }
+
+    function searchMediaForProduct(mediaType) {
+      const title = document.getElementById('prodNameInput')?.value.trim() || 'kanopi pagar besi minimalis';
+      const url = mediaType === 'video'
+        ? `https://www.google.com/search?tbm=vid&q=${encodeURIComponent(title)}`
+        : `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(title)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function closeProductDetailModal() {
+      document.getElementById('modalVideoWrapper').innerHTML = '';
+      document.getElementById('productDetailModal').classList.add('hidden');
+    }
+
+    function deleteProductById(prodId) {
+      appDB.products = appDB.products.filter(p => p.id !== prodId);
+      saveDatabase();
+      renderEtalase();
+      renderProductsTable();
+      populateCalcProductSelect();
+      showToast('Produk dihapus dari etalase.');
+    }
+
+    function useProductInCalculator(prodId) {
+      switchTab('kalkulator');
+      const sel = document.getElementById('calcProductSelect');
+      if (sel) { sel.value = prodId; onCalcProductChange(); }
+    }
+
+    // 6. KALKULATOR & AI
+    function setCalcMode(mode) {
+      currentCalcMode = mode;
+      const btnAuto = document.getElementById('btn-calc-auto');
+      const btnManual = document.getElementById('btn-calc-manual');
+      const panel = document.getElementById('autoDimensionPanel');
+      if (mode === 'auto') {
+        btnAuto.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        btnManual.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+        panel.classList.remove('hidden');
+        recalculateFromDimensions();
+      } else {
+        btnManual.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        btnAuto.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+        panel.classList.add('hidden');
+      }
+    }
+
+    function populateCalcProductSelect() {
+      const sel = document.getElementById('calcProductSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = appDB.products.map(p => `<option value="${p.id}">${p.name} (${p.category})</option>`).join('');
+      if (prev && appDB.products.some(p => p.id === prev)) sel.value = prev;
+    }
+
+    function onCalcProductChange() { recalculateFromDimensions(); }
+
+    function recalculateFromDimensions() {
+      const prodId = document.getElementById('calcProductSelect')?.value;
+      const prod = appDB.products.find(p => p.id === prodId) || appDB.products[0];
+      if (!prod) return;
+      const P = parseFloat(document.getElementById('dimP')?.value) || 0;
+      const area = getEffectiveArea();
+      const roundBars = document.getElementById('roundIronBars')?.checked ?? true;
+      document.getElementById('calcTotalArea').textContent = `${area.toFixed(2)} m²`;
+
+      let aiLearnedAny = false;
+      const refArea = prod.refArea || 10;
+      currentCalcRows = (prod.recipe || []).map(item => {
+        const mat = appDB.materials.find(m => m.id === item.materialId) || appDB.materials[0];
+        const unit = normalizeBatangUnit(item.unit || mat?.unit);
+        const baseRatio = item.ratioPerSqm !== undefined ? item.ratioPerSqm : ((item.qtyPerProduct || 1) / refArea);
+        const matchingLogs = appDB.aiLogs.filter(l => l.productId === prod.id && l.materialId === item.materialId);
+        let activeRatio = baseRatio;
+        let isAiAdjusted = false;
+        if (matchingLogs.length > 0) {
+          const avgLearned = matchingLogs.reduce((acc, l) => acc + (Number(l.learnedRatioPerSqm) || 0), 0) / matchingLogs.length;
+          if (avgLearned > 0) { activeRatio = avgLearned; isAiAdjusted = true; aiLearnedAny = true; }
+        }
+        let qty = 1;
+        if (item.fixedQty) qty = item.fixedQty;
+        else if (item.useLengthP) qty = Math.max(1, Math.ceil(P));
+        else {
+          qty = activeRatio * area;
+          qty = (roundBars && (item.isIronBar || unit.startsWith('Batang'))) ? Math.max(1, Math.ceil(qty)) : Math.max(0.5, Math.round(qty * 10) / 10);
+        }
+        return { materialId: mat ? mat.id : item.materialId, predictedQty: qty, actualQty: qty, unit, unitPrice: mat ? mat.price : 0, isManualUnitPrice: false, isAiAdjusted };
+      });
+
+      document.getElementById('aiStatusBadge').innerHTML = aiLearnedAny
+        ? `<i class="fa-solid fa-brain text-indigo-600"></i><span>AI Self-Learning Aktif</span>`
+        : `<i class="fa-solid fa-sparkles"></i><span>Rumus Standar Bengkel</span>`;
+
+      const motorBox = document.getElementById('motorRecommendationBox');
+      if (prod.type === 'Bermotor' || prod.category.toLowerCase().includes('bermotor')) {
+        motorBox.classList.remove('hidden');
+        const cap = P <= 4 ? '600 kg' : (P <= 7 ? '1000 kg' : '1500 kg Heavy Duty');
+        document.getElementById('motorRecommendationText').textContent = `Untuk panjang pagar ${P}m (luas ${area.toFixed(1)} m²), disarankan mesin sliding gate kapasitas ${cap} dengan ${Math.max(1, Math.ceil(P))} batang Gear Rack (1m).`;
+      } else {
+        motorBox.classList.add('hidden');
+      }
+
+      renderCalcMaterialsTable();
+      updateFinancialSummary();
+    }
+
+    function renderCalcMaterialsTable() {
+      const tbody = document.getElementById('calcMaterialsBody');
+      if (!tbody) return;
+      tbody.innerHTML = currentCalcRows.map((row, idx) => {
+        const sub = (Number(row.actualQty) || 0) * (Number(row.unitPrice) || 0);
+        const rowCat = row.filterCat || 'Semua';
+        const rowSearch = row.searchQuery || '';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-2.5 space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <select onchange="updateCalcRowFilterCat(${idx}, this.value)" class="w-1/2 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-600">${buildMaterialCategoryOptionsHTML(true, rowCat)}</select>
+                <div class="relative w-1/2">
+                  <i class="fa-solid fa-search absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
+                  <input type="text" value="${rowSearch.replace(/"/g, '&quot;')}" oninput="updateCalcRowSearch(${idx}, this.value)" placeholder="Cari item..." class="w-full pl-6 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px]" />
+                </div>
+              </div>
+              <select onchange="updateCalcRowMaterial(${idx}, this.value)" class="calc-mat-select w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900">${buildGroupedMaterialOptionsHTML(row.materialId, rowCat, rowSearch)}</select>
+              ${row.isAiAdjusted ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full"><i class="fa-solid fa-brain"></i> Disesuaikan AI</span>` : ''}
+            </td>
+            <td class="py-2.5 px-2.5 text-center text-xs font-semibold text-slate-500">${row.predictedQty}</td>
+            <td class="py-2.5 px-2.5 text-center"><input type="number" step="0.5" min="0" value="${row.actualQty}" oninput="updateCalcRowQty(${idx}, this.value)" class="w-20 px-2 py-1.5 bg-amber-50/60 border border-amber-300 rounded-xl text-xs font-bold text-center text-slate-900" /></td>
+            <td class="py-2.5 px-2.5"><select onchange="updateCalcRowUnit(${idx}, this.value)" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800">${buildUnitOptionsHTML(row.unit)}</select></td>
+            <td class="py-2.5 px-3 text-right admin-only-col ${isClientPresentationMode ? 'hidden' : ''}"><input type="number" step="500" min="0" value="${row.unitPrice}" oninput="updateCalcRowPrice(${idx}, this.value)" class="w-28 px-2 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-right text-slate-900" /></td>
+            <td class="py-2.5 px-3 text-right text-xs font-bold text-slate-900 admin-only-col ${isClientPresentationMode ? 'hidden' : ''}">${formatRupiah(sub)}</td>
+            <td class="py-2.5 px-2 text-center"><button type="button" onclick="removeCalcRow(${idx})" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addCalcMaterialRow() {
+      const defMat = appDB.materials[0];
+      if (!defMat) return;
+      currentCalcRows.push({ materialId: defMat.id, predictedQty: 1, actualQty: 1, unit: normalizeBatangUnit(defMat.unit), unitPrice: defMat.price, isManualUnitPrice: false, isAiAdjusted: false });
+      renderCalcMaterialsTable();
+      updateFinancialSummary();
+    }
+    function updateCalcRowMaterial(idx, matId) {
+      const mat = appDB.materials.find(m => m.id === matId);
+      if (!mat || !currentCalcRows[idx]) return;
+      currentCalcRows[idx].materialId = mat.id;
+      currentCalcRows[idx].unit = normalizeBatangUnit(mat.unit);
+      currentCalcRows[idx].unitPrice = mat.price;
+      currentCalcRows[idx].isManualUnitPrice = false;
+      renderCalcMaterialsTable();
+      updateFinancialSummary();
+    }
+    function updateCalcRowQty(idx, val) { if (currentCalcRows[idx]) { currentCalcRows[idx].actualQty = parseFloat(val) || 0; renderCalcMaterialsTable(); updateFinancialSummary(); } }
+    function updateCalcRowUnit(idx, val) { if (currentCalcRows[idx]) currentCalcRows[idx].unit = normalizeBatangUnit(val); }
+    function updateCalcRowPrice(idx, val) { if (currentCalcRows[idx]) { currentCalcRows[idx].unitPrice = parseFloat(val) || 0; currentCalcRows[idx].isManualUnitPrice = true; renderCalcMaterialsTable(); updateFinancialSummary(); } }
+    function updateCalcRowFilterCat(idx, cat) { if (currentCalcRows[idx]) { currentCalcRows[idx].filterCat = cat; renderCalcMaterialsTable(); } }
+    function updateCalcRowSearch(idx, q) {
+      if (!currentCalcRows[idx]) return;
+      currentCalcRows[idx].searchQuery = q;
+      const tr = document.getElementById('calcMaterialsBody')?.children[idx];
+      const matSel = tr?.querySelector('.calc-mat-select');
+      if (matSel) matSel.innerHTML = buildGroupedMaterialOptionsHTML(currentCalcRows[idx].materialId, currentCalcRows[idx].filterCat || 'Semua', q);
+    }
+    function removeCalcRow(idx) { currentCalcRows.splice(idx, 1); renderCalcMaterialsTable(); updateFinancialSummary(); }
+
+    function syncMarginInput(source) {
+      const slider = document.getElementById('calcMarginSlider');
+      const input = document.getElementById('calcMarginInput');
+      if (source === 'slider') input.value = slider.value;
+      else slider.value = Math.min(100, Math.max(0, parseFloat(input.value) || 0));
+      updateFinancialSummary();
+    }
+
+    function getCurrentFinancialNumbers() {
+      let mainMatTotal = 0, consumableTotal = 0;
+      currentCalcRows.forEach(row => {
+        const mat = appDB.materials.find(m => m.id === row.materialId);
+        const sub = (Number(row.actualQty) || 0) * (Number(row.unitPrice) || 0);
+        if (mat && CONSUMABLE_ITEM_CATEGORIES.includes(mat.category)) consumableTotal += sub;
+        else mainMatTotal += sub;
+      });
+      const labor = parseFloat(document.getElementById('calcLaborCost')?.value) || 0;
+      const totalModal = mainMatTotal + consumableTotal + labor;
+      const marginPct = parseFloat(document.getElementById('calcMarginInput')?.value) || 0;
+      const marginNominal = Math.round(totalModal * (marginPct / 100));
+      const baseSelling = totalModal + marginNominal;
+      const usePPN = document.getElementById('togglePPN')?.checked || false;
+      const usePPH = document.getElementById('togglePPH')?.checked || false;
+      const pphRate = parseFloat(document.getElementById('pphRateSelect')?.value) || 0.005;
+      const ppnNominal = usePPN ? Math.round(baseSelling * 0.11) : 0;
+      const pphNominal = usePPH ? Math.round(baseSelling * pphRate) : 0;
+      return { mainMatTotal, consumableTotal, labor, totalModal, marginPct, marginNominal, usePPN, ppnNominal, usePPH, pphRate, pphNominal, finalSelling: baseSelling + ppnNominal + pphNominal };
+    }
+
+    function updateFinancialSummary() {
+      const f = getCurrentFinancialNumbers();
+      const area = getEffectiveArea();
+      document.getElementById('sumMainMaterial').textContent = formatRupiah(f.mainMatTotal);
+      document.getElementById('sumConsumableMaterial').textContent = formatRupiah(f.consumableTotal);
+      document.getElementById('sumTotalModal').textContent = formatRupiah(f.totalModal);
+      document.getElementById('marginNominalLabel').textContent = `+ ${formatRupiah(f.marginNominal)}`;
+      document.getElementById('ppnNominalLabel').textContent = formatRupiah(f.ppnNominal);
+      document.getElementById('pphNominalLabel').textContent = formatRupiah(f.pphNominal);
+
+      const isManual = document.getElementById('manualSellingPriceToggle')?.checked;
+      const displaySellingPrice = isManual ? (parseFloat(document.getElementById('calcManualSellingInput')?.value) || 0) : f.finalSelling;
+      document.getElementById('sumFinalSellingPrice').textContent = formatRupiah(displaySellingPrice);
+      document.getElementById('sumPricePerSqm').textContent = `${formatRupiah(displaySellingPrice / area)} / m²`;
+      document.getElementById('taxStatusBadge').textContent = f.usePPN && f.usePPH ? 'Include PPN + PPh' : (f.usePPN ? 'Include PPN 11%' : (f.usePPH ? `Include PPh ${(f.pphRate * 100).toFixed(1)}%` : 'Non-Pajak'));
+    }
+
+    function toggleManualSellingPrice() {
+      const isManual = document.getElementById('manualSellingPriceToggle').checked;
+      const wrapper = document.getElementById('manualSellingPriceWrapper');
+      if (isManual) { wrapper.classList.remove('hidden'); document.getElementById('calcManualSellingInput').value = getCurrentFinancialNumbers().finalSelling; }
+      else wrapper.classList.add('hidden');
+      updateFinancialSummary();
+    }
+
+    function trainAIWithCurrentProject() {
+      const prod = appDB.products.find(p => p.id === document.getElementById('calcProductSelect')?.value);
+      if (!prod) return;
+      const P = parseFloat(document.getElementById('dimP')?.value) || 0;
+      const L = parseFloat(document.getElementById('dimL')?.value) || 0;
+      const T = parseFloat(document.getElementById('dimT')?.value) || 0;
+      const area = getEffectiveArea();
+      const today = new Date().toISOString().slice(0, 10);
+      let savedCount = 0;
+
+      currentCalcRows.forEach(row => {
+        const mat = appDB.materials.find(m => m.id === row.materialId);
+        if (!mat || row.actualQty <= 0) return;
+        if (row.unitPrice > 0 && row.unitPrice !== mat.price) { mat.price = row.unitPrice; mat.updatedAt = today; row.isManualUnitPrice = false; }
+        appDB.aiLogs.unshift({
+          id: 'AI-' + Date.now() + '-' + savedCount,
+          date: today, productId: prod.id, productName: prod.name, dimensions: `${P}m × ${L}m × ${T}m`,
+          area: Math.round(area * 100) / 100, materialId: mat.id, materialName: mat.name,
+          predictedQty: row.predictedQty, actualQty: row.actualQty, learnedRatioPerSqm: Math.round((row.actualQty / area) * 1000) / 1000
+        });
+        savedCount++;
+      });
+
+      syncAllProductPricesFromMaterials();
+      saveDatabase();
+      renderEtalase();
+      renderProductsTable();
+      renderMaterialsTable();
+      renderAiLogsAndHistory();
+      showToast(`AI mempelajari ${savedCount} penyesuaian aktual & menyinkronkan harga!`);
+    }
+
+    // 7. PENAWARAN, RIWAYAT & LOGO
+    function renderShopLogoInQuote() {
+      const logo = appDB.marketplaceSettings?.logoBase64;
+      const container = document.getElementById('quoteLogoContainer');
+      const img = document.getElementById('quoteLogoImg');
+      if (logo && container && img) { img.src = logo; container.classList.remove('hidden'); }
+      else if (container) container.classList.add('hidden');
+    }
+
+    function openQuoteModal() {
+      applyBrandIdentityUI();
+      const clientName = document.getElementById('calcClientName')?.value.trim() || 'Pelanggan Yth.';
+      const prod = appDB.products.find(p => p.id === document.getElementById('calcProductSelect')?.value);
+      const P = parseFloat(document.getElementById('dimP')?.value) || 0;
+      const L = parseFloat(document.getElementById('dimL')?.value) || 0;
+      const T = parseFloat(document.getElementById('dimT')?.value) || 0;
+      const area = getEffectiveArea();
+      const f = getCurrentFinancialNumbers();
+      const isManual = document.getElementById('manualSellingPriceToggle')?.checked;
+      const finalDisplayPrice = isManual ? (parseFloat(document.getElementById('calcManualSellingInput')?.value) || 0) : f.finalSelling;
+
+      document.getElementById('quoteDateText').textContent = `Tanggal: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`;
+      document.getElementById('quoteNumberText').textContent = `No: QTN-${new Date().getFullYear()}-${String(appDB.projectHistory.length + 1).padStart(3, '0')}`;
+      document.getElementById('quoteClientText').textContent = clientName;
+      document.getElementById('quoteProductText').textContent = prod ? prod.name : 'Pekerjaan Konstruksi Las';
+      document.getElementById('quoteDimensionText').textContent = `Dimensi: ${P}m × ${L}m × ${T}m (Luas Hitung: ${area.toFixed(2)} m²)`;
+
+      document.getElementById('quoteSpecsTableBody').innerHTML = currentCalcRows
+        .filter(r => { const mat = appDB.materials.find(m => m.id === r.materialId); return mat && !CONSUMABLE_ITEM_CATEGORIES.includes(mat.category); })
+        .map((r, i) => {
+          const mat = appDB.materials.find(m => m.id === r.materialId);
+          return `<tr><td class="py-2 px-3 border-r border-slate-200">${i + 1}</td><td class="py-2 px-3 border-r border-slate-200 font-medium">${mat ? mat.name : '-'}</td><td class="py-2 px-3 text-center font-semibold">${r.actualQty} ${normalizeBatangUnit(r.unit)}</td></tr>`;
+        }).join('');
+
+      document.getElementById('quoteFinalTotalText').textContent = formatRupiah(finalDisplayPrice);
+      document.getElementById('quoteTaxNoteText').textContent = f.usePPN || f.usePPH ? 'Sudah Termasuk Pajak & Jasa Pasang' : 'Termasuk Jasa Pasang & Finishing (Non-Pajak)';
+      document.getElementById('quoteSignatureShopText').textContent = appDB.marketplaceSettings?.shopName || 'Minar Jaya Logam';
+      document.getElementById('quoteSignatureClientText').textContent = clientName;
+      document.getElementById('quoteModal').classList.remove('hidden');
+    }
+    function closeQuoteModal() { document.getElementById('quoteModal').classList.add('hidden'); }
+    function printQuotePDF() { window.print(); }
+    function exportQuoteToExcel() {
+      if (typeof XLSX === 'undefined') return showToast('Fitur Excel belum termuat.', 'error');
+      const rows = [['No', 'Deskripsi Material', 'Volume / Qty', 'Satuan']];
+      let idx = 1;
+      currentCalcRows.forEach(r => {
+        const mat = appDB.materials.find(m => m.id === r.materialId);
+        if (mat && !CONSUMABLE_ITEM_CATEGORIES.includes(mat.category)) rows.push([idx++, mat.name, Number(r.actualQty) || 0, normalizeBatangUnit(r.unit)]);
+      });
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Penawaran RAB');
+      XLSX.writeFile(wb, `Penawaran-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('File Excel berhasil diunduh!');
+    }
+    function copyQuoteToWhatsApp() {
+      const shopName = (appDB.marketplaceSettings?.shopName || 'MINAR JAYA LOGAM').toUpperCase();
+      const text = `*PENAWARAN HARGA - ${shopName}*\nKepada: *${document.getElementById('quoteClientText').textContent}*\nPekerjaan: *${document.getElementById('quoteProductText').textContent}*\n${document.getElementById('quoteDimensionText').textContent}\n\nTotal Penawaran: *${document.getElementById('quoteFinalTotalText').textContent}*\nTerima kasih.`;
+      copyToClipboardSafe(text);
+      showToast('Format penawaran WhatsApp berhasil disalin!');
+    }
+    function saveProjectHistory() {
+      const clientName = document.getElementById('calcClientName')?.value.trim() || 'Pelanggan Umum';
+      const prod = appDB.products.find(p => p.id === document.getElementById('calcProductSelect')?.value);
+      const P = parseFloat(document.getElementById('dimP')?.value) || 0;
+      const L = parseFloat(document.getElementById('dimL')?.value) || 0;
+      const T = parseFloat(document.getElementById('dimT')?.value) || 0;
+      const f = getCurrentFinancialNumbers();
+      const isManual = document.getElementById('manualSellingPriceToggle')?.checked;
+      appDB.projectHistory.unshift({
+        id: 'PRJ-' + Date.now(), date: new Date().toISOString().slice(0, 10), clientName,
+        productName: prod ? prod.name : 'Custom Project', dimensions: `${P}m × ${L}m × ${T}m`,
+        totalModal: f.totalModal, finalSelling: isManual ? (parseFloat(document.getElementById('calcManualSellingInput')?.value) || 0) : f.finalSelling
+      });
+      saveDatabase();
+      renderAiLogsAndHistory();
+      showToast('Proyek berhasil disimpan ke riwayat!');
+    }
+
+    // 8. FORM PRODUK
+    function toggleProductAutoPriceMode() {
+      const mode = document.getElementById('prodPriceModeInput')?.value || 'auto';
+      const hint = document.getElementById('prodAutoPriceHint');
+      const paramsBox = document.getElementById('prodAutoPricingParams');
+      if (mode === 'auto') {
+        hint.textContent = 'Auto-Sync'; hint.className = 'text-[10px] font-bold text-emerald-600';
+        paramsBox.classList.remove('opacity-60'); recalculateProductFormSuggestedPrice();
+      } else {
+        hint.textContent = 'Manual'; hint.className = 'text-[10px] font-bold text-amber-600';
+        paramsBox.classList.add('opacity-60');
+      }
+    }
+
+    function recalculateProductFormSuggestedPrice() {
+      const refArea = Math.max(0.1, parseFloat(document.getElementById('prodRefAreaInput')?.value) || 10);
+      const laborPerSqm = parseFloat(document.getElementById('prodLaborPerSqmInput')?.value) || 0;
+      const marginPct = parseFloat(document.getElementById('prodMarginPctInput')?.value) || 0;
+      document.getElementById('prodSimRefAreaLabel').textContent = refArea;
+
+      let totalMatCost = 0;
+      document.querySelectorAll('#prodRecipeRows .recipe-form-row').forEach(row => {
+        const mat = appDB.materials.find(m => m.id === row.querySelector('.rec-mat')?.value);
+        const qty = parseFloat(row.querySelector('.rec-qty')?.value) || 0;
+        if (mat) totalMatCost += qty * (Number(mat.price) || 0);
+        const badge = row.querySelector('.rec-per-sqm-info');
+        if (badge) badge.textContent = `= ${Math.round((qty / refArea) * 1000) / 1000} ${(row.querySelector('.rec-unit')?.value || '').split(' ')[0] || 'unit'} / 1 m²`;
+      });
+      document.getElementById('prodFormTotalBatchText').textContent = `Total Bahan ${refArea} m²: ${formatRupiah(totalMatCost)}`;
+      const modalPerSqm = (totalMatCost / refArea) + laborPerSqm;
+      document.getElementById('prodFormModalPerSqmText').textContent = `${formatRupiah(modalPerSqm)} / m²`;
+      if ((document.getElementById('prodPriceModeInput')?.value || 'auto') === 'auto') {
+        document.getElementById('prodPriceInput').value = Math.max(1000, Math.round((modalPerSqm * (1 + marginPct / 100)) / 1000) * 1000);
+      }
+    }
+
+    function openProductFormModal(prodId = null) {
+      populateProductCategorySelect();
+      document.getElementById('prodRecipeRows').innerHTML = '';
+      document.getElementById('prodImageUrlInput').value = '';
+      document.getElementById('prodImageFile').value = '';
+      document.getElementById('prodVideoFile').value = '';
+
+      if (prodId) {
+        const prod = appDB.products.find(p => p.id === prodId);
+        if (!prod) return;
+        document.getElementById('productFormTitle').textContent = 'Edit Produk Etalase';
+        document.getElementById('editProductId').value = prod.id;
+        document.getElementById('prodNameInput').value = prod.name;
+        document.getElementById('prodCatInput').value = prod.category;
+        document.getElementById('prodTypeInput').value = prod.type || 'Standar';
+        document.getElementById('prodPriceModeInput').value = prod.priceMode || 'auto';
+        document.getElementById('prodLaborPerSqmInput').value = prod.laborPerSqm !== undefined ? prod.laborPerSqm : 125000;
+        document.getElementById('prodMarginPctInput').value = prod.marginPct !== undefined ? prod.marginPct : 30;
+        document.getElementById('prodPriceInput').value = prod.pricePerSqm || 650000;
+        document.getElementById('prodRefAreaInput').value = prod.refArea || 10;
+        document.getElementById('prodDescInput').value = prod.description || '';
+        tempUploadedProductImages = [...(prod.images || [])];
+        tempProductVideoUrl = prod.videoUrl || '';
+        document.getElementById('prodVideoUrlInput').value = tempProductVideoUrl.startsWith('data:') ? '(Video Lokal)' : tempProductVideoUrl;
+        (prod.recipe || []).forEach(r => addRecipeRowInForm(r.materialId, r.qtyPerProduct || 1, r.unit, true));
+      } else {
+        document.getElementById('productFormTitle').textContent = 'Tambah Produk Baru ke Etalase';
+        document.getElementById('editProductId').value = '';
+        document.getElementById('prodNameInput').value = '';
+        document.getElementById('prodTypeInput').value = 'Standar';
+        document.getElementById('prodPriceModeInput').value = 'auto';
+        document.getElementById('prodLaborPerSqmInput').value = 125000;
+        document.getElementById('prodMarginPctInput').value = 30;
+        document.getElementById('prodPriceInput').value = 650000;
+        document.getElementById('prodRefAreaInput').value = 10;
+        document.getElementById('prodDescInput').value = '';
+        tempUploadedProductImages = [];
+        tempProductVideoUrl = '';
+        document.getElementById('prodVideoUrlInput').value = '';
+        addRecipeRowInForm('MAT-01', 4, 'Batang (Panjang 6m)', true);
+        addRecipeRowInForm('MAT-13', 1, 'Dus / Kotak', true);
+      }
+      recalculateProductFormSuggestedPrice();
+      toggleProductAutoPriceMode();
+      renderProductImagePreviews();
+      document.getElementById('productFormModal').classList.remove('hidden');
+    }
+    function closeProductFormModal() { document.getElementById('productFormModal').classList.add('hidden'); }
+    function addProductImageUrlToPreview() {
+      const input = document.getElementById('prodImageUrlInput');
+      if (input.value.trim()) { tempUploadedProductImages.push(input.value.trim()); input.value = ''; renderProductImagePreviews(); }
+    }
+    function handleProductImageUpload(event) {
+      Array.from(event.target.files || []).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => { tempUploadedProductImages.push(e.target.result); renderProductImagePreviews(); };
+        reader.readAsDataURL(file);
+      });
+    }
+    function renderProductImagePreviews() {
+      document.getElementById('prodImagePreviewList').innerHTML = tempUploadedProductImages.map((src, idx) => `
+        <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-300 shrink-0 bg-white">
+          <img src="${src}" onerror="this.onerror=null;this.src='${OFFLINE_FALLBACK_IMG}'" class="w-full h-full object-cover" />
+          <button type="button" onclick="tempUploadedProductImages.splice(${idx},1);renderProductImagePreviews();" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `).join('');
+    }
+    function handleProductVideoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { tempProductVideoUrl = e.target.result; document.getElementById('prodVideoUrlInput').value = '(Video Lokal)'; document.getElementById('prodVideoStatusText').textContent = `Video "${file.name}" siap.`; };
+      reader.readAsDataURL(file);
+    }
+    function clearProductVideoInput() { tempProductVideoUrl = ''; document.getElementById('prodVideoUrlInput').value = ''; document.getElementById('prodVideoFile').value = ''; document.getElementById('prodVideoStatusText').textContent = 'Video dihapus.'; }
+
+    function addRecipeRowInForm(matId = null, qty = 1, unit = null, skipRecalc = false) {
+      const container = document.getElementById('prodRecipeRows');
+      const selectedMat = appDB.materials.find(m => m.id === matId) || appDB.materials[0];
+      if (!selectedMat) return;
+      const chosenUnit = normalizeBatangUnit(unit || selectedMat.unit);
+      const refArea = Math.max(0.1, parseFloat(document.getElementById('prodRefAreaInput')?.value) || 10);
+      const row = document.createElement('div');
+      row.className = 'recipe-form-row bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2';
+      row.innerHTML = `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-12 sm:col-span-5"><select onchange="onRecipeFormMaterialChange(this)" class="rec-mat w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">${buildGroupedMaterialOptionsHTML(selectedMat.id)}</select></div>
+          <div class="col-span-4 sm:col-span-2"><input type="number" step="0.1" min="0.1" value="${qty}" oninput="recalculateProductFormSuggestedPrice()" class="rec-qty w-full px-2 py-1.5 bg-amber-50/70 border border-amber-300 rounded-lg text-xs font-bold text-center" /></div>
+          <div class="col-span-6 sm:col-span-4 space-y-0.5"><select onchange="recalculateProductFormSuggestedPrice()" class="rec-unit w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">${buildUnitOptionsHTML(chosenUnit)}</select><span class="rec-per-sqm-info block text-[10px] font-bold text-indigo-600 pl-1">= ${Math.round((qty / refArea) * 1000) / 1000} / 1 m²</span></div>
+          <div class="col-span-2 sm:col-span-1 text-center"><button type="button" onclick="this.closest('.recipe-form-row').remove(); recalculateProductFormSuggestedPrice();" class="text-rose-500 hover:text-rose-700 text-xs p-1.5"><i class="fa-solid fa-trash"></i></button></div>
+        </div>
+      `;
+      container.appendChild(row);
+      if (!skipRecalc) recalculateProductFormSuggestedPrice();
+    }
+    function onRecipeFormMaterialChange(selectEl) {
+      const mat = appDB.materials.find(m => m.id === selectEl.value);
+      if (mat) selectEl.closest('.recipe-form-row').querySelector('.rec-unit').value = normalizeBatangUnit(mat.unit);
+      recalculateProductFormSuggestedPrice();
+    }
+
+    function saveProductForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editProductId').value;
+      const name = document.getElementById('prodNameInput').value.trim();
+      const category = document.getElementById('prodCatInput').value;
+      const type = document.getElementById('prodTypeInput').value;
+      const priceMode = document.getElementById('prodPriceModeInput').value || 'auto';
+      const laborPerSqm = parseFloat(document.getElementById('prodLaborPerSqmInput').value) || 0;
+      const marginPct = parseFloat(document.getElementById('prodMarginPctInput').value) || 0;
+      const refArea = parseFloat(document.getElementById('prodRefAreaInput').value) || 10;
+      const description = document.getElementById('prodDescInput').value.trim();
+      const rawVid = document.getElementById('prodVideoUrlInput').value.trim();
+      const finalVideoUrl = (rawVid && !rawVid.startsWith('(Video Lokal')) ? rawVid : tempProductVideoUrl;
+
+      const recipeRows = Array.from(document.querySelectorAll('#prodRecipeRows .recipe-form-row')).map(row => {
+        const materialId = row.querySelector('.rec-mat').value;
+        const qtyPerProduct = parseFloat(row.querySelector('.rec-qty').value) || 1;
+        const unit = normalizeBatangUnit(row.querySelector('.rec-unit').value);
+        return { materialId, qtyPerProduct, unit, ratioPerSqm: Math.round((qtyPerProduct / refArea) * 1000) / 1000, isIronBar: unit.startsWith('Batang') };
+      });
+      const pricePerSqm = priceMode === 'auto'
+        ? computeProductPricingFromRecipe({ refArea, laborPerSqm, marginPct, recipe: recipeRows }).suggestedSellingPerSqm
+        : (parseFloat(document.getElementById('prodPriceInput').value) || 650000);
+      const images = tempUploadedProductImages.length > 0 ? [...tempUploadedProductImages] : [createOfflineFallbackSVG(name)];
+
+      if (editId) {
+        const idx = appDB.products.findIndex(p => p.id === editId);
+        if (idx !== -1) appDB.products[idx] = { ...appDB.products[idx], name, category, type, priceMode, pricePerSqm, laborPerSqm, marginPct, refArea, description, images, videoUrl: finalVideoUrl, recipe: recipeRows };
+        showToast('Perubahan produk berhasil disimpan!');
+      } else {
+        appDB.products.unshift({ id: 'PRD-' + Date.now(), name, category, type, priceMode, pricePerSqm, laborPerSqm, marginPct, refArea, description, images, videoUrl: finalVideoUrl, recipe: recipeRows });
+        showToast('Produk baru berhasil ditambahkan!');
+      }
+      saveDatabase();
+      closeProductFormModal();
+      renderEtalase();
+      renderProductsTable();
+      populateCalcProductSelect();
+    }
+
+    // 9. CRUD MATERIAL & DATABASE
+    function switchDbSubTab(sub) {
+      const isMat = sub === 'materials';
+      document.getElementById('db-panel-materials').classList.toggle('hidden', !isMat);
+      document.getElementById('db-panel-products').classList.toggle('hidden', isMat);
+      document.getElementById('db-subtab-materials').className = isMat ? 'px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-amber-500 text-slate-900 whitespace-nowrap shrink-0' : 'px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap shrink-0';
+      document.getElementById('db-subtab-products').className = !isMat ? 'px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-amber-500 text-slate-900 whitespace-nowrap shrink-0' : 'px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap shrink-0';
+      isMat ? renderMaterialsTable() : renderProductsTable();
+    }
+    function onMaterialUnitSelectChange() {
+      const customInput = document.getElementById('matUnitCustomInput');
+      customInput.classList.toggle('hidden', document.getElementById('matUnitSelect').value !== '__custom__');
+    }
+    function openMaterialFormModal(matId = null) {
+      populateAllMaterialCategoryDropdowns();
+      document.getElementById('matUnitCustomInput').classList.add('hidden');
+      if (matId) {
+        const mat = appDB.materials.find(m => m.id === matId);
+        if (!mat) return;
+        document.getElementById('materialFormTitle').textContent = 'Edit Data Material';
+        document.getElementById('editMaterialId').value = mat.id;
+        document.getElementById('matNameInput').value = mat.name;
+        document.getElementById('matCatInput').value = mat.category;
+        document.getElementById('matPriceInput').value = mat.price;
+        document.getElementById('matUnitSelect').value = normalizeBatangUnit(mat.unit);
+      } else {
+        document.getElementById('materialFormTitle').textContent = 'Tambah Material Baru';
+        document.getElementById('editMaterialId').value = '';
+        document.getElementById('matNameInput').value = '';
+        document.getElementById('matCatInput').value = MATERIAL_ITEM_CATEGORIES[0];
+        document.getElementById('matUnitSelect').value = 'Batang (Panjang 6m)';
+        document.getElementById('matPriceInput').value = '';
+      }
+      document.getElementById('materialFormModal').classList.remove('hidden');
+    }
+    function closeMaterialFormModal() { document.getElementById('materialFormModal').classList.add('hidden'); }
+    function saveMaterialForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editMaterialId').value;
+      const name = document.getElementById('matNameInput').value.trim();
+      const category = document.getElementById('matCatInput').value;
+      const unitSel = document.getElementById('matUnitSelect').value;
+      const unit = unitSel === '__custom__' ? (document.getElementById('matUnitCustomInput').value.trim() || 'Buah / Pcs') : unitSel;
+      const price = parseFloat(document.getElementById('matPriceInput').value) || 0;
+      const today = new Date().toISOString().slice(0, 10);
+      if (editId) {
+        const idx = appDB.materials.findIndex(m => m.id === editId);
+        if (idx !== -1) appDB.materials[idx] = { ...appDB.materials[idx], name, category, unit, price, updatedAt: today };
+        syncAllProductPricesFromMaterials();
+        syncCalcRowsWithMasterMaterials();
+        showToast('Material diperbarui & tersinkronisasi!');
+      } else {
+        appDB.materials.unshift({ id: 'MAT-' + String(Date.now()).slice(-5), name, category, unit, price, updatedAt: today });
+        showToast('Material baru berhasil ditambahkan!');
+      }
+      saveDatabase(); closeMaterialFormModal(); populateAllMaterialCategoryDropdowns(); renderEtalase(); renderProductsTable(); renderMaterialsTable(); renderCalcMaterialsTable(); updateFinancialSummary();
+    }
+    function deleteMaterialById(matId) {
+      appDB.materials = appDB.materials.filter(m => m.id !== matId);
+      syncAllProductPricesFromMaterials(); saveDatabase(); renderEtalase(); renderProductsTable(); renderMaterialsTable(); renderCalcMaterialsTable(); updateFinancialSummary();
+      showToast('Material dihapus dari database.');
+    }
+    function renderMaterialsTable() {
+      const tbody = document.getElementById('dbMaterialsBody');
+      if (!tbody) return;
+      const q = (document.getElementById('dbMaterialSearch')?.value || '').toLowerCase().trim();
+      const cat = document.getElementById('dbMaterialCatFilter')?.value || 'Semua';
+      tbody.innerHTML = appDB.materials
+        .filter(m => (cat === 'Semua' || m.category === cat) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)))
+        .map(m => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-mono text-xs text-slate-500">${m.id}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900">${m.name}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${m.category}</td>
+            <td class="py-3 px-4 text-xs font-medium">${normalizeBatangUnit(m.unit)}</td>
+            <td class="py-3 px-4 text-right font-bold text-slate-900 admin-only-col ${isClientPresentationMode ? 'hidden' : ''}">${formatRupiah(m.price)}</td>
+            <td class="py-3 px-4 text-xs text-slate-400">${m.updatedAt || '-'}</td>
+            <td class="py-3 px-4 text-center space-x-1">
+              <button type="button" onclick="openMaterialFormModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">Edit</button>
+              <button type="button" onclick="deleteMaterialById('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Hapus</button>
+            </td>
+          </tr>
+        `).join('');
+    }
+    function renderProductsTable() {
+      const tbody = document.getElementById('dbProductsBody');
+      if (!tbody) return;
+      tbody.innerHTML = appDB.products.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4"><img src="${(p.images && p.images[0]) || OFFLINE_FALLBACK_IMG}" onerror="this.onerror=null;this.src='${OFFLINE_FALLBACK_IMG}'" class="w-12 h-12 rounded-xl object-cover border border-slate-200" /></td>
+          <td class="py-3 px-4"><p class="font-bold text-slate-900">${p.name}</p><span class="text-[11px] text-slate-500">${p.type || 'Standar'}</span></td>
+          <td class="py-3 px-4 text-xs">${p.category}</td>
+          <td class="py-3 px-4 text-xs font-semibold">${(p.recipe || []).length} Bahan</td>
+          <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatRupiah(p.pricePerSqm)} / m²</td>
+          <td class="py-3 px-4 text-center space-x-1">
+            <button type="button" onclick="openProductFormModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">Edit</button>
+            <button type="button" onclick="deleteProductById('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    function exportDatabaseJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(appDB, null, 2)], { type: 'application/json' }));
+      a.download = `minar-jaya-logam-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('Backup database JSON berhasil diunduh!');
+    }
+    function importDatabaseJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.materials && parsed.products) {
+            appDB = {
+              categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
+              certificates: Array.isArray(parsed.certificates) ? parsed.certificates : [],
+              materials: parsed.materials,
+              products: parsed.products,
+              aiLogs: Array.isArray(parsed.aiLogs) ? parsed.aiLogs : [],
+              projectHistory: Array.isArray(parsed.projectHistory) ? parsed.projectHistory : [],
+              marketplaceSettings: { ...DEFAULT_SEED_DATA.marketplaceSettings, ...(parsed.marketplaceSettings || {}) }
+            };
+            syncAllProductPricesFromMaterials(); saveDatabase(); applyBrandIdentityUI(); renderCategoryFilters(); populateProductCategorySelect(); populateAllMaterialCategoryDropdowns(); renderEtalase(); renderMaterialsTable(); renderProductsTable(); renderAiLogsAndHistory(); populateCalcProductSelect(); recalculateFromDimensions();
+            showToast('Database berhasil diimpor!');
+          }
+        } catch (err) { showToast('Format file JSON tidak valid.', 'error'); }
+      };
+      reader.readAsText(file);
+    }
+    function resetDemoDatabase() {
+      appDB = JSON.parse(JSON.stringify(DEFAULT_SEED_DATA));
+      syncAllProductPricesFromMaterials(); saveDatabase(); applyBrandIdentityUI(); renderCategoryFilters(); populateProductCategorySelect(); populateAllMaterialCategoryDropdowns(); renderEtalase(); renderMaterialsTable(); renderProductsTable(); populateCalcProductSelect(); recalculateFromDimensions();
+      showToast('Database dikembalikan ke data standar.');
+    }
+
+    // 10. AI LOGS & RIWAYAT
+    function renderAiLogsAndHistory() {
+      document.getElementById('statAiSamples').textContent = `${appDB.aiLogs.length} Data`;
+      document.getElementById('statSavedProjects').textContent = `${appDB.projectHistory.length} Proyek`;
+      document.getElementById('aiLogsTableBody').innerHTML = appDB.aiLogs.length === 0
+        ? `<tr><td colspan="8" class="py-6 text-center text-slate-400 text-xs">Belum ada dataset penyesuaian aktual.</td></tr>`
+        : appDB.aiLogs.map((log, idx) => `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 text-xs text-slate-500">${log.date}</td><td class="py-2.5 px-4 text-xs font-semibold">${log.productName}</td><td class="py-2.5 px-4 text-xs">${log.dimensions} (${log.area} m²)</td><td class="py-2.5 px-4 text-xs">${log.materialName}</td><td class="py-2.5 px-4 text-center text-xs">${log.predictedQty}</td><td class="py-2.5 px-4 text-center text-xs font-bold text-indigo-700">${log.actualQty}</td><td class="py-2.5 px-4 text-center text-xs font-mono">${log.learnedRatioPerSqm}</td><td class="py-2.5 px-4 text-center"><button type="button" onclick="appDB.aiLogs.splice(${idx},1);saveDatabase();renderAiLogsAndHistory();" class="text-rose-500 text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+      document.getElementById('projectHistoryBody').innerHTML = appDB.projectHistory.length === 0
+        ? `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Belum ada proyek tersimpan.</td></tr>`
+        : appDB.projectHistory.map((prj, idx) => `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 text-xs text-slate-500">${prj.date}</td><td class="py-2.5 px-4 text-xs font-bold">${prj.clientName}</td><td class="py-2.5 px-4 text-xs">${prj.productName} — ${prj.dimensions}</td><td class="py-2.5 px-4 text-right text-xs font-semibold admin-only-col ${isClientPresentationMode ? 'hidden' : ''}">${formatRupiah(prj.totalModal)}</td><td class="py-2.5 px-4 text-right text-xs font-bold text-emerald-700">${formatRupiah(prj.finalSelling)}</td><td class="py-2.5 px-4 text-center"><button type="button" onclick="appDB.projectHistory.splice(${idx},1);saveDatabase();renderAiLogsAndHistory();" class="text-rose-500 text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+    }
+    function clearAiLogs() { appDB.aiLogs = []; saveDatabase(); renderAiLogsAndHistory(); showToast('Semua dataset AI dihapus.'); }
+
+    // 11. MARKETPLACE & PENGATURAN (WHATSAPP, LOGO, SERTIFIKAT)
+    function openMarketplacePublishModal(prodId) {
+      const prod = appDB.products.find(p => p.id === prodId);
+      if (!prod) return;
+      document.getElementById('mpPublishProductId').value = prod.id;
+      document.getElementById('mpPreviewImg').src = (prod.images && prod.images[0]) || OFFLINE_FALLBACK_IMG;
+      document.getElementById('mpPreviewCategory').textContent = prod.category;
+      document.getElementById('mpPreviewName').textContent = prod.name;
+      const mp = prod.marketplaceStatus || {};
+      document.getElementById('mpLiveFbCheck').checked = !!mp.fb;
+      document.getElementById('mpLiveFbUrl').value = mp.fbUrl || '';
+      document.getElementById('mpLiveShopeeCheck').checked = !!mp.shopee;
+      document.getElementById('mpLiveShopeeUrl').value = mp.shopeeUrl || '';
+      document.getElementById('mpLiveTokpedCheck').checked = !!mp.tokped;
+      document.getElementById('mpLiveTokpedUrl').value = mp.tokpedUrl || '';
+      updateMarketplaceListingPreview();
+      document.getElementById('marketplacePublishModal').classList.remove('hidden');
+    }
+    function closeMarketplacePublishModal() { document.getElementById('marketplacePublishModal').classList.add('hidden'); }
+    function updateMarketplaceListingPreview() {
+      const prod = appDB.products.find(p => p.id === document.getElementById('mpPublishProductId').value);
+      if (!prod) return;
+      const p = parseFloat(document.getElementById('mpDimP').value) || 1;
+      const lt = parseFloat(document.getElementById('mpDimLT').value) || 1;
+      const area = Math.max(1, p * lt);
+      const totalPrice = Math.round(prod.pricePerSqm * area);
+      document.getElementById('mpComputedPriceText').textContent = formatRupiah(totalPrice);
+      document.getElementById('mpSeoTitleInput').value = `Jasa Pembuatan ${prod.name} Custom (${p}m x ${lt}m)`;
+      const s = appDB.marketplaceSettings || {};
+      document.getElementById('mpSeoDescInput').value = `${prod.name.toUpperCase()}\n${s.shopName || 'Minar Jaya Logam'} (${s.location || ''})\nHarga ukuran ${p}m x ${lt}m = ${formatRupiah(totalPrice)}\n\n${s.hashtags || ''}`;
+    }
+    function copyFullMarketplacePackage() {
+      copyToClipboardSafe(`${document.getElementById('mpSeoTitleInput').value}\nHarga: ${document.getElementById('mpComputedPriceText').textContent}\n\n${document.getElementById('mpSeoDescInput').value}`);
+      showToast('Paket listing berhasil disalin!');
+    }
+    function launchMarketplacePost(platform) {
+      copyFullMarketplacePackage();
+      const urls = { facebook: 'https://www.facebook.com/marketplace/create/item', shopee: 'https://seller.shopee.co.id/portal/product/new', tokopedia: 'https://seller.tokopedia.com/add-product' };
+      window.open(urls[platform], '_blank', 'noopener,noreferrer');
+    }
+    function saveMarketplaceListingStatus() {
+      const prod = appDB.products.find(p => p.id === document.getElementById('mpPublishProductId').value);
+      if (!prod) return;
+      prod.marketplaceStatus = {
+        fb: document.getElementById('mpLiveFbCheck').checked, fbUrl: document.getElementById('mpLiveFbUrl').value.trim(),
+        shopee: document.getElementById('mpLiveShopeeCheck').checked, shopeeUrl: document.getElementById('mpLiveShopeeUrl').value.trim(),
+        tokped: document.getElementById('mpLiveTokpedCheck').checked, tokpedUrl: document.getElementById('mpLiveTokpedUrl').value.trim()
+      };
+      saveDatabase(); renderEtalase(); closeMarketplacePublishModal(); showToast('Status tayang marketplace disimpan!');
+    }
+    function exportMarketplaceCSV(platform) {
+      const prod = appDB.products.find(p => p.id === document.getElementById('mpPublishProductId').value);
+      if (!prod) return;
+      const csv = `Nama Produk,Kategori,Harga Jual\n"${prod.name}","${prod.category}",${prod.pricePerSqm}`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `produk-${platform}.csv`;
+      a.click();
+    }
+
+    function handleShopLogoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        appDB.marketplaceSettings.logoBase64 = e.target.result;
+        document.getElementById('settingsLogoPreviewBox').innerHTML = `<img src="${e.target.result}" class="w-full h-full object-contain" />`;
+        saveDatabase(); applyBrandIdentityUI(); showToast('Logo bengkel diperbarui!');
+      };
+      reader.readAsDataURL(file);
+    }
+    function applyShopLogoUrl() {
+      const url = document.getElementById('setShopLogoUrl').value.trim();
+      if (!url) return;
+      appDB.marketplaceSettings.logoBase64 = url;
+      document.getElementById('settingsLogoPreviewBox').innerHTML = `<img src="${url}" class="w-full h-full object-contain" />`;
+      saveDatabase(); applyBrandIdentityUI(); showToast('Logo bengkel diperbarui!');
+    }
+    function removeShopLogo() {
+      appDB.marketplaceSettings.logoBase64 = '';
+      document.getElementById('settingsLogoPreviewBox').innerHTML = `<span class="text-[10px] text-slate-400 text-center font-medium">Belum Ada Logo</span>`;
+      saveDatabase(); applyBrandIdentityUI(); showToast('Logo dihapus.');
+    }
+
+    // Sertifikat & Legalitas
+    function handleCertFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { tempCertImageData = e.target.result; showToast('Gambar sertifikat siap ditambahkan.'); };
+      reader.readAsDataURL(file);
+    }
+    function addCertificateItem() {
+      const title = document.getElementById('certTitleInput').value.trim();
+      const issuer = document.getElementById('certIssuerInput').value.trim();
+      const year = document.getElementById('certYearInput').value.trim();
+      const url = document.getElementById('certImageUrlInput').value.trim();
+      const image = tempCertImageData || url;
+      if (!title || !image) return showToast('Isi judul dan pilih/tempel gambar sertifikat.', 'error');
+      if (!Array.isArray(appDB.certificates)) appDB.certificates = [];
+      appDB.certificates.unshift({ id: 'CERT-' + Date.now(), title, issuer, year, image });
+      tempCertImageData = '';
+      document.getElementById('certTitleInput').value = '';
+      document.getElementById('certIssuerInput').value = '';
+      document.getElementById('certYearInput').value = '';
+      document.getElementById('certImageUrlInput').value = '';
+      document.getElementById('certImageFileInput').value = '';
+      renderSettingsCertList();
+      saveDatabase();
+      showToast('Sertifikat ditambahkan & disinkronkan ke Web Pelanggan!');
+    }
+    function deleteCertificateItem(certId) {
+      appDB.certificates = (appDB.certificates || []).filter(c => c.id !== certId);
+      renderSettingsCertList();
+      saveDatabase();
+      showToast('Sertifikat dihapus.');
+    }
+    function renderSettingsCertList() {
+      const box = document.getElementById('settingsCertList');
+      if (!box) return;
+      const certs = appDB.certificates || [];
+      if (certs.length === 0) {
+        box.innerHTML = `<p class="text-[11px] text-amber-800/80 text-center py-2">Belum ada sertifikat ditambahkan.</p>`;
+        return;
+      }
+      box.innerHTML = certs.map(c => `
+        <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-amber-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${c.image}" onerror="this.onerror=null;this.src='${OFFLINE_FALLBACK_IMG}'" class="w-12 h-9 object-cover rounded-lg border border-slate-200 shrink-0" />
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${c.title}</p>
+              <p class="text-[10px] text-slate-500 truncate">${c.issuer || ''}${c.year ? ' • ' + c.year : ''}</p>
+            </div>
+          </div>
+          <button type="button" onclick="deleteCertificateItem('${c.id}')" class="text-rose-500 hover:text-rose-700 p-1.5 text-xs shrink-0"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join('');
+    }
+
+    function openMarketplaceSettingsModal() {
+      const s = appDB.marketplaceSettings || DEFAULT_SEED_DATA.marketplaceSettings;
+      document.getElementById('setMpShopName').value = s.shopName || '';
+      document.getElementById('setMpLocation').value = s.location || '';
+      document.getElementById('setMpWhatsapp').value = s.whatsapp || '';
+      document.getElementById('setMpHashtags').value = s.hashtags || '';
+      document.getElementById('setShopLogoUrl').value = (s.logoBase64 && !s.logoBase64.startsWith('data:')) ? s.logoBase64 : '';
+      document.getElementById('settingsLogoPreviewBox').innerHTML = s.logoBase64
+        ? `<img src="${s.logoBase64}" class="w-full h-full object-contain" />`
+        : `<span class="text-[10px] text-slate-400 text-center font-medium">Belum Ada Logo</span>`;
+      renderSettingsCertList();
+      document.getElementById('marketplaceSettingsModal').classList.remove('hidden');
+    }
+    function closeMarketplaceSettingsModal() { document.getElementById('marketplaceSettingsModal').classList.add('hidden'); }
+    function saveMarketplaceSettings(e) {
+      e.preventDefault();
+      const rawWa = (document.getElementById('setMpWhatsapp').value || '').replace(/\D/g, '');
+      const cleanWa = rawWa.startsWith('0') ? '62' + rawWa.slice(1) : rawWa;
+      appDB.marketplaceSettings = {
+        ...appDB.marketplaceSettings,
+        shopName: document.getElementById('setMpShopName').value.trim(),
+        location: document.getElementById('setMpLocation').value.trim(),
+        whatsapp: cleanWa,
+        hashtags: document.getElementById('setMpHashtags').value.trim()
+      };
+      applyBrandIdentityUI();
+      closeMarketplaceSettingsModal();
+      manualSyncToCloud();
+    }
+
+    // 12. INIT
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await loadDatabaseFromCloud();
+        syncAllProductPricesFromMaterials();
+        applyBrandIdentityUI();
+        renderCategoryFilters();
+        populateProductCategorySelect();
+        populateAllMaterialCategoryDropdowns();
+        renderEtalase();
+        populateCalcProductSelect();
+        recalculateFromDimensions();
+        renderMaterialsTable();
+        renderProductsTable();
+        renderAiLogsAndHistory();
+      } catch (err) {
+        console.error('Init error:', err);
+      }
+    });
+  </script>
+</body>
+</html>
