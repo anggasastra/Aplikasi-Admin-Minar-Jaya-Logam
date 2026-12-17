@@ -19,10 +19,10 @@
   },
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win",
-    "build": "electron-builder --win",
-    "build:portable": "electron-builder --win portable --x64",
-    "build:installer": "electron-builder --win nsis --x64"
+    "dist": "electron-builder --win -p never",
+    "build": "electron-builder --win -p never",
+    "build:portable": "electron-builder --win portable --x64 -p never",
+    "build:installer": "electron-builder --win nsis --x64 -p never"
   },
   "devDependencies": {
     "electron": "^33.0.0",
