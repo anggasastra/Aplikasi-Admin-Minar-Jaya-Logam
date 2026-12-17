@@ -1,16 +1,26 @@
-name: Build Windows EXE
+name: Build & Release Windows EXE
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    name: Build EXE (Windows x64)
     runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      ELECTRON_CACHE: ${{ runner.temp }}/electron-cache
+      ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder-cache
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,25 +28,68 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
 
-      - name: Install dependencies
-        run: npm install
+      - name: Read app version
+        id: pkg
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Build EXE
+      - name: Cache Electron binaries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/electron-cache
+            ${{ runner.temp }}/electron-builder-cache
+          key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-electron-
+
+      - name: Install dependencies (lockfile)
+        run: npm ci
+
+      - name: Build installer + portable EXE
         run: npm run dist
+
+      - name: Verify artifacts and write checksums
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem -Path dist -Filter '*.exe' -File)
+          if ($files.Count -eq 0) { throw 'Build selesai tetapi tidak ada file .exe di folder dist.' }
+          foreach ($file in $files) {
+            '{0} ({1:N1} MB)' -f $file.Name, ($file.Length / 1MB)
+          }
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 $file.FullName).Hash
+            '{0}  {1}' -f $hash, $file.Name
+          }
+          $lines | Set-Content -Path dist/SHA256SUMS.txt -Encoding utf8
 
       - name: Upload EXE sebagai Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Minar-Jaya-Logam-Admin-EXE
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Upload EXE ke Releases
+      - name: Publish ke GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-latest
-          name: "Minar Jaya Logam Admin (Windows EXE)"
-          files: dist/*.exe
+          tag_name: v${{ steps.pkg.outputs.version }}
+          name: "Minar Jaya Logam Admin v${{ steps.pkg.outputs.version }}"
+          body_path: RELEASE_NOTES.md
+          generate_release_notes: true
+          make_latest: true
+          draft: false
+          prerelease: false
+          files: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

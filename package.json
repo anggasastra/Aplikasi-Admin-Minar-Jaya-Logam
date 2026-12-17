@@ -1,11 +1,28 @@
 {
   "name": "aplikasi-admin-minar-jaya-logam",
   "version": "1.0.0",
-  "description": "Aplikasi Admin & Estimator Minar Jaya Logam",
+  "description": "Aplikasi Admin & Estimator Minar Jaya Logam (Electron + HTML)",
   "main": "main.js",
+  "author": "Angga Sastra",
+  "license": "UNLICENSED",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anggasastra/Aplikasi-Admin-Minar-Jaya-Logam.git"
+  },
+  "homepage": "https://github.com/anggasastra/Aplikasi-Admin-Minar-Jaya-Logam#readme",
+  "bugs": {
+    "url": "https://github.com/anggasastra/Aplikasi-Admin-Minar-Jaya-Logam/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win",
+    "build": "electron-builder --win",
+    "build:portable": "electron-builder --win portable --x64",
+    "build:installer": "electron-builder --win nsis --x64"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -14,13 +31,40 @@
   "build": {
     "appId": "com.minarjayalogam.admin",
     "productName": "Minar Jaya Logam Admin",
-    "files": ["main.js", "index.html"],
+    "copyright": "Copyright © 2026 Minar Jaya Logam",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "package.json"
+    ],
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "MinarJayaLogam-Admin-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "MinarJayaLogam-Admin-Portable-${version}.exe"
     }
   }
 }

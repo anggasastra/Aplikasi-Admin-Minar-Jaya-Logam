@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output (EXE di-release melalui GitHub Actions, bukan di-commit)
+dist/
+*.exe
+*.blockmap
+*.msi
+*.dmg
+*.AppImage
+
+# Logs & cache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+.npm/
+
+# Environment / local config
+.env
+.env.*
+*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

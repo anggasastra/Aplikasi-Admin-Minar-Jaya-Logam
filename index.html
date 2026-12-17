@@ -1420,6 +1420,45 @@
     }
 
     let appDB = JSON.parse(JSON.stringify(DEFAULT_SEED_DATA));
+
+    // Cache lokal: data tetap tersimpan walau Supabase tidak terjangkau.
+    const LOCAL_CACHE_KEY = 'minarJayaLogam.db.v1';
+
+    function normalizeDatabase(parsed) {
+      if (!parsed || typeof parsed !== 'object') return JSON.parse(JSON.stringify(DEFAULT_SEED_DATA));
+      return {
+        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
+        certificates: Array.isArray(parsed.certificates) ? parsed.certificates : [],
+        materials: Array.isArray(parsed.materials) && parsed.materials.length ? parsed.materials : JSON.parse(JSON.stringify(DEFAULT_SEED_DATA.materials)),
+        products: Array.isArray(parsed.products) && parsed.products.length ? parsed.products : JSON.parse(JSON.stringify(DEFAULT_SEED_DATA.products)),
+        aiLogs: Array.isArray(parsed.aiLogs) ? parsed.aiLogs : [],
+        projectHistory: Array.isArray(parsed.projectHistory) ? parsed.projectHistory : [],
+        marketplaceSettings: { ...DEFAULT_SEED_DATA.marketplaceSettings, ...(parsed.marketplaceSettings || {}) }
+      };
+    }
+
+    function cacheDatabase() {
+      try {
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appDB));
+        return true;
+      } catch (err) {
+        console.warn('Gagal menyimpan cache lokal (kuota penuh?):', err);
+        return false;
+      }
+    }
+
+    function loadDatabaseFromCache() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+        if (!raw) return false;
+        appDB = normalizeDatabase(JSON.parse(raw));
+        return true;
+      } catch (err) {
+        console.warn('Gagal memuat cache lokal:', err);
+        return false;
+      }
+    }
+
     let currentCategoryFilter = 'Semua';
     let currentCalcMode = 'auto';
     let currentCalcRows = [];
@@ -1452,7 +1491,7 @@
       }
     }
 
-    async function loadDatabaseFromCloud() {
+    async function loadDatabaseFromCloud(hasLocalCache = false) {
       if (!supabaseClient) return;
       setSyncBadge('syncing', 'Memuat...');
       try {
@@ -1464,27 +1503,21 @@
 
         if (error) throw error;
         if (data && data.payload) {
-          const parsed = data.payload;
-          appDB = {
-            categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
-            certificates: Array.isArray(parsed.certificates) ? parsed.certificates : [],
-            materials: Array.isArray(parsed.materials) && parsed.materials.length ? parsed.materials : JSON.parse(JSON.stringify(DEFAULT_SEED_DATA.materials)),
-            products: Array.isArray(parsed.products) && parsed.products.length ? parsed.products : JSON.parse(JSON.stringify(DEFAULT_SEED_DATA.products)),
-            aiLogs: Array.isArray(parsed.aiLogs) ? parsed.aiLogs : [],
-            projectHistory: Array.isArray(parsed.projectHistory) ? parsed.projectHistory : [],
-            marketplaceSettings: { ...DEFAULT_SEED_DATA.marketplaceSettings, ...(parsed.marketplaceSettings || {}) }
-          };
+          appDB = normalizeDatabase(data.payload);
+          cacheDatabase();
           setSyncBadge('ok', 'Tersinkron');
         } else {
-          setSyncBadge('idle', 'Data Awal');
+          setSyncBadge('idle', hasLocalCache ? 'Mode Lokal' : 'Data Awal');
         }
       } catch (err) {
         console.warn('Gagal memuat database cloud:', err);
-        setSyncBadge('error', 'Mode Sementara');
+        setSyncBadge('error', loadDatabaseFromCache() ? 'Mode Lokal' : 'Mode Sementara');
       }
     }
 
     function saveDatabase() {
+      // Simpan dulu ke cache lokal agar perubahan tidak hilang saat offline.
+      cacheDatabase();
       clearTimeout(syncTimer);
       setSyncBadge('syncing', 'Menyimpan...');
       syncTimer = setTimeout(() => {
@@ -2787,7 +2820,9 @@
     // 12. INIT
     window.addEventListener('DOMContentLoaded', async () => {
       try {
-        await loadDatabaseFromCloud();
+        const hasCache = loadDatabaseFromCache();
+        await loadDatabaseFromCloud(hasCache);
+        if (!supabaseClient) setSyncBadge('idle', hasCache ? 'Mode Lokal' : 'Data Awal');
         syncAllProductPricesFromMaterials();
         applyBrandIdentityUI();
         renderCategoryFilters();
